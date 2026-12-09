@@ -85,6 +85,8 @@ async function getDisplaysConfig(req, res) {
         video_qr_scale: row.video_qr_scale ? Number(row.video_qr_scale) : 100,
         video_qr_position: row.video_qr_position || 'top-center',
         theme: row.theme === 'light' ? 'light' : 'dark', // tema de los kioscos (sin la columna theme siempre es oscuro)
+        volume: Number.isFinite(Number(row.volume)) && row.volume !== null ? Math.min(100, Math.max(0, Number(row.volume))) : 100, // volumen del video (Admin)
+        volume_at: row.volume_at ? Number(row.volume_at) : 0, // cuándo lo cambió el Admin (ms); 0 = nunca
         updated_at: row.updated_at
       };
     });
@@ -105,7 +107,7 @@ async function getDisplaysConfig(req, res) {
  */
 async function updateDisplayConfig(req, res) {
   try {
-    const { screen_key, orientation, slide_duration, layout_ratio, video_url, qr_scale_percent, wheel_scale_x, wheel_font_size, video_logo_scale, video_logo_visible, video_qr_scale, video_qr_position, theme } = req.body;
+    const { screen_key, orientation, slide_duration, layout_ratio, video_url, qr_scale_percent, wheel_scale_x, wheel_font_size, video_logo_scale, video_logo_visible, video_qr_scale, video_qr_position, theme, volume } = req.body;
     if (!screen_key) {
       return res.status(400).json({ success: false, error: 'screen_key es requerido' });
     }
@@ -208,6 +210,35 @@ async function updateDisplayConfig(req, res) {
       }
     }
 
+    // Volumen del video (control remoto desde el Admin, por pantalla). Va aparte: si las columnas aun no existen se crean al vuelo (migracion 016).
+    let volumeSaved;
+    let volumeAtSaved;
+    if (volume !== undefined && volume !== null && volume !== '') {
+      const n = Number(volume);
+      if (!Number.isFinite(n) || n < 0 || n > 100) {
+        return res.status(400).json({ success: false, error: 'volume debe estar entre 0 y 100' });
+      }
+      const v = Math.round(n);
+      const at = Date.now();
+      const saveVolume = () => pool.query('UPDATE display_configs SET volume = ?, volume_at = ? WHERE screen_key = ?', [v, at, dbKey]);
+      try {
+        await saveVolume();
+        volumeSaved = v; volumeAtSaved = at;
+      } catch (volErr) {
+        try {
+          await pool.query('ALTER TABLE display_configs ADD COLUMN volume INT NOT NULL DEFAULT 100').catch(() => {});
+          await pool.query('ALTER TABLE display_configs ADD COLUMN volume_at BIGINT NULL').catch(() => {});
+          await saveVolume();
+          volumeSaved = v; volumeAtSaved = at;
+        } catch (e2) {
+          console.warn('[Displays] No se pudo guardar el volumen (ejecuta la migracion 016):', e2.message);
+        }
+      }
+      if (volumeSaved === undefined) {
+        return res.status(500).json({ success: false, error: 'No se pudo guardar el volumen: faltan las columnas volume/volume_at en display_configs (migracion 016).' });
+      }
+    }
+
     const version = await touchSystemSync(`DISPLAY_CONFIG_${screen_key.toUpperCase()}`, req.io, stand);
 
     return res.json({
@@ -222,6 +253,8 @@ async function updateDisplayConfig(req, res) {
       video_qr_scale: cleanVideoQrScale,
       video_qr_position: cleanVideoQrPosition,
       theme: themeSaved,
+      volume: volumeSaved,
+      volume_at: volumeAtSaved,
       version
     });
   } catch (error) {

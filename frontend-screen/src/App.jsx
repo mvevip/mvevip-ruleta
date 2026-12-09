@@ -602,6 +602,8 @@ export default function App() {
         isConfigLoaded={isConfigLoaded}
         logoScale={displayConfig?.video_logo_scale ? Number(displayConfig.video_logo_scale) : 100}
         showLogo={Boolean(displayConfig?.video_logo_visible)}
+        remoteVolume={displayConfig?.volume}
+        remoteVolumeAt={displayConfig?.volume_at}
       />
 
       {/* Botón Flotante Discreto de Modo Prueba (Giro de 1 Minuto) */}

@@ -223,6 +223,14 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Navidad:** se quitó el racimo de bombillos de la esquina superior derecha (en `frontend-screen`) para no tapar los controles del video.
 - **Pruebas:** Playwright local (slider, guardado, recarga, otro navegador = 100%, cierre automático, 0% silencia). El audio real de YouTube no se pudo medir sin sonido en el entorno.
 
+### A15. Volumen del video controlado a distancia desde el Admin (por pantalla) — IMPLEMENTADO Y PROBADO EN LOCAL (9-dic-2026), SIN DESPLEGAR
+- **Qué es:** en Admin → Pantallas y videos, en la tarjeta de cada pantalla con video, "Volumen del video (esta pantalla)": slider 0–100% (se envía al soltarlo) y botón "Silenciar". La pantalla lo aplica en segundos, sin recargar. Control **por pantalla** (cada frente/ciudad/kiosco tiene el suyo), no general.
+- **Regla (opción recomendada por el usuario):** el Admin manda como base. La pantalla aplica el valor del Admin al cargar y cada vez que el Admin lo cambia (`volume_at` más nuevo); si alguien mueve el slider local (A14) rige hasta el próximo cambio del Admin. 0 = silencio; subirlo desde 0 reactiva el audio.
+- **Datos:** migración `deploy/migrations/016_volumen_video.sql` (`display_configs.volume INT DEFAULT 100`, `volume_at BIGINT`; **la ejecuta el usuario en RDS**; si no, el API crea las columnas solas al primer guardado). `GET /api/displays/config` devuelve `volume` y `volume_at`; `PUT /api/admin/displays/config` acepta `volume` (0–100, valida y rechaza otros valores; guarda aparte y no pisa otros campos).
+- **Archivos:** `api/src/controllers/displaysController.js`, `frontend-admin/src/components/DisplaysManager.jsx`, `frontend-screen/src/App.jsx` y `components/VideoAttractOverlay.jsx`.
+- **Límite del navegador:** una pantalla abierta sin ninguna interacción previa puede mantener el audio bloqueado hasta el primer toque (política de autoplay); el Admin igual puede bajar el volumen. En kioscos con Chromium en modo kiosco conviene la bandera de autoplay (confirmar con el instalador).
+- **Pruebas locales** (MariaDB + API + Playwright): guardado con y sin columnas, validación (150 y texto = 400), sin PIN = 401, independencia entre stands, el volumen no se pisa al guardar otros campos, pantalla recibe 40→75→0→55 en vivo, el local se respeta hasta el próximo cambio del Admin, recarga toma el del Admin, Admin guarda al soltar el slider. El audio real de YouTube no se pudo medir.
+
 ### B. Corrección de Algoritmo de Premios y Ángulo
 - Columna `active` asegurada en consultas SQL.
 - Selección ponderada real sin favorecer el primer premio.
@@ -265,6 +273,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 | `013_qr_dinamicos.sql` | Tablas `qr_links`, `qr_scans` | Aplicada (12-nov) |
 | `014_correo_bienvenida_brevo.sql` | Tablas `email_templates`, `email_log` | Aplicada (12-nov) |
 | `015_tema_kiosco.sql` | Columna `display_configs.theme` | Aplicada (13-nov) |
+| `016_volumen_video.sql` | Columnas `display_configs.volume` y `volume_at` (volumen remoto del video) | **PENDIENTE** (la ejecuta el usuario antes de desplegar A15; opcional: sin ella el API las crea sola) |
 
 (El estado de aplicación sale de lo registrado en esta memoria; no se verifica contra la BD.)
 

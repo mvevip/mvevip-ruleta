@@ -25,7 +25,9 @@ export default function VideoAttractOverlay({
   videoId = 'AzQlHkHx6HI',
   isConfigLoaded = true,
   logoScale = 100,
-  showLogo = false
+  showLogo = false,
+  remoteVolume,
+  remoteVolumeAt
 }) {
   const brand = getScreenBrandConfig();
   const effectiveScreenId = screenId || brand.screenId;
@@ -223,6 +225,16 @@ export default function VideoAttractOverlay({
       setIsMuted(false);
     }
   };
+
+  // Volumen remoto (Admin > Pantallas): se aplica al cargar y cada vez que el Admin lo cambia (volume_at más nuevo).
+  // Después de eso el slider local puede moverse, y rige hasta el próximo cambio del Admin.
+  const appliedVolumeAtRef = useRef(0);
+  useEffect(() => {
+    const at = Number(remoteVolumeAt) || 0;
+    if (!at || at <= appliedVolumeAtRef.current) return;
+    appliedVolumeAtRef.current = at;
+    changeVolume(remoteVolume);
+  }, [remoteVolume, remoteVolumeAt]);
 
   const toggleSound = (e) => {
     e.stopPropagation();
