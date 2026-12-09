@@ -1,0 +1,22 @@
+/* Decoración navideña: nunca captura toques ni tapa el contenido (capas con pointer-events: none) */
+.xmas-layer { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+.xmas-layer > * { pointer-events: none; }
+.xmas-snow { position: absolute; inset: 0; width: 100%; height: 100%; }
+.xmas-garland-top { position: absolute; left: 0; top: 0; display: flex; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.xmas-garland-bottom { position: absolute; left: 0; bottom: 0; display: flex; transform: scaleY(-1); filter: drop-shadow(0 -2px 3px rgba(0,0,0,.3)); }
+.xmas-garland-side { position: absolute; top: 0; display: flex; transform-origin: 0 0; filter: drop-shadow(2px 0 3px rgba(0,0,0,.3)); }
+.xmas-corner { position: absolute; }
+.xmas-glow { animation: xmasTwinkle 2.4s ease-in-out infinite; }
+.xmas-bulb { animation: xmasBulb 2.4s ease-in-out infinite; }
+@keyframes xmasTwinkle { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
+@keyframes xmasBulb { 0%, 100% { filter: brightness(.7); } 50% { filter: brightness(1.25); } }
+
+/* Nieve acumulada en el borde superior de la ruleta: crece suave al aparecer y brilla */
+.wheel-snow { pointer-events: none; overflow: visible; }
+.wheel-snow .snow-cap { transform-box: fill-box; transform-origin: 50% 100%; animation: snowGrow 9s cubic-bezier(.2,.6,.2,1) both; }
+.wheel-snow .snow-spark { animation: xmasTwinkle 3.2s ease-in-out infinite; }
+@keyframes snowGrow { 0% { transform: scaleY(.08); opacity: 0; } 15% { opacity: 1; } 100% { transform: scaleY(1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-glow, .xmas-bulb, .wheel-snow .snow-spark, .wheel-snow .snow-cap { animation: none; }
+}

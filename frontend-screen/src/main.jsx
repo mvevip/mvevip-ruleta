@@ -6,6 +6,7 @@ import './index.css';
 import './brand-ford.css';
 import './kiosk-light.css';
 import { getScreenBrandConfig } from './brand';
+import ChristmasOverlay from './christmas/ChristmasOverlay';
 
 const brandConfig = getScreenBrandConfig();
 if (typeof document !== 'undefined') {
@@ -25,6 +26,7 @@ const isKioskButtonView = typeof window !== 'undefined'
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {isKioskButtonView ? <KioskButtonApp /> : <App />}
+    <ChristmasOverlay />
   </React.StrictMode>
 );
 

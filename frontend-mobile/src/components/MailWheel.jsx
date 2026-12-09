@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getPrizeIcon } from '../utils/prizeIcons';
 import { mobileAudio } from '../utils/mobileSound';
+import WheelSnow from '../christmas/WheelSnow';
 
 // Todas las particiones de las palabras en `n` líneas (cortes entre palabras)
 function splitsInto(words, n) {
@@ -196,6 +197,7 @@ export default function MailWheel({ prizes = [], rotationAngle = 0, isSpinning =
             </div>
 
             {/* Botón JUGAR Y GANAR en el centro de la ruleta (no gira con ella) */}
+            <WheelSnow size={SIZE} rim={RADIUS + 14} height={26} className="absolute inset-0 z-20 w-full h-full" />
             <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
               <CenterButton size={Math.round(side * 0.36)} onClick={onStart} disabled={disabled} loading={isSpinning} />
             </div>

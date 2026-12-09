@@ -208,6 +208,14 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Código:** `frontend-screen/src/kiosk-light.css` (capa de estilos `html[data-theme="light"]`; el reloj es "isla oscura"), `displaysController.js` (devuelve y guarda `theme`; si falta la columna la crea sola al primer guardado), `DisplaysManager.jsx`. Solo kioscos; Autos/Ford/pantalla gigante no cambian.
 - **Migración `deploy/migrations/015_tema_kiosco.sql`** (columna `theme`; la ejecuta el usuario en RDS; opcional: sin ella el API la crea sola, pero conviene ejecutarla). Sin variables nuevas.
 
+### A13. Decoración navideña de todas las pantallas — IMPLEMENTADA Y PROBADA EN LOCAL (9-dic-2026), SIN DESPLEGAR
+- **Pedido:** diseño navideño en todas las pantallas (stands, kioscos, cartelería, celular de los clientes): nieve que baja lento sin tapar el contenido, nieve acumulada en el borde superior de la ruleta, bombillos en las esquinas y guirnaldas en los bordes.
+- **Qué hace:** capa global `ChristmasOverlay` (`frontend-screen/src/christmas/` y copia idéntica en `frontend-mobile/src/christmas/`; se monta en cada `main.jsx`): canvas de copos pequeños y translúcidos (con borde azulado para verse también sobre fondos claros: Ford y tema claro del kiosco), guirnaldas de pino con moños y bombillos que titilan (arriba y a los lados; abajo solo en pantallas ≥700 px), racimos de bombillos grandes en las esquinas. Todo con `pointer-events: none` (nunca bloquea toques) y `z-index 45` (debajo de modales de premio). `WheelSnow` dibuja la nieve fija sobre el aro superior de la ruleta (`AlloyWheel` de pantallas/kioscos y `MailWheel` del celular de correo; no gira con la ruleta, crece suave al aparecer y brilla).
+- **Temporada automática:** activa del 1-dic al 6-ene (hora del dispositivo); `?navidad=1` la fuerza y `?navidad=0` la apaga. Después del 6-ene desaparece sola; el código puede quedarse.
+- **Rendimiento:** ≤110 copos, DPR máx. 1,5, se pausa con la pestaña oculta, respeta `prefers-reduced-motion`.
+- **No incluye:** el Admin (herramienta interna) ni el ticket impreso. Solo frontend, sin migración ni variables.
+- **Pendiente antes de usar en kioscos:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
+
 ### B. Corrección de Algoritmo de Premios y Ángulo
 - Columna `active` asegurada en consultas SQL.
 - Selección ponderada real sin favorecer el primer premio.
