@@ -4,10 +4,7 @@
  *  - Ruta `/` (por defecto) -> marca 'autos' (comportamiento actual intacto)
  */
 
-const isProduction = typeof window !== 'undefined' && (
-  window.location.hostname === 'autos.mvevip.com' ||
-  window.location.hostname.endsWith('.mvevip.com')
-);
+const isProduction = typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname); // todo host que no sea local (mvevip.com, CloudFront de pruebas, dominio nuevo)
 
 export function detectMobileBrand() {
   if (typeof window === 'undefined') return 'autos';

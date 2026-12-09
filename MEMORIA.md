@@ -231,6 +231,13 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Límite del navegador:** una pantalla abierta sin ninguna interacción previa puede mantener el audio bloqueado hasta el primer toque (política de autoplay); el Admin igual puede bajar el volumen. En kioscos con Chromium en modo kiosco conviene la bandera de autoplay (confirmar con el instalador).
 - **Pruebas locales** (MariaDB + API + Playwright): guardado con y sin columnas, validación (150 y texto = 400), sin PIN = 401, independencia entre stands, el volumen no se pisa al guardar otros campos, pantalla recibe 40→75→0→55 en vivo, el local se respeta hasta el próximo cambio del Admin, recarga toma el del Admin, Admin guarda al soltar el slider. El audio real de YouTube no se pudo medir.
 
+### A16. Entorno de PRUEBAS (test) en AWS con su base de datos — CREADO (9-dic-2026), pipeline `deploy-test.yml` listo
+- **Para qué:** desarrollar el Admin nuevo, las campañas y el cambio de dominio sin tocar producción. Detalle, tabla de recursos, flujo y reglas en `docs/entorno_pruebas.md`.
+- **Regla de trabajo nueva:** "despliega en pruebas" → se publica la rama en pruebas y se entrega la URL de CloudFront; el usuario valida; luego PR a `main` y "despliega en producción". Siempre se pregunta y el usuario confirma. Las migraciones SQL (pruebas y producción) las ejecuta SIEMPRE el usuario.
+- **Infra de pruebas:** stack `MarketingVIP-Roulette-Test` (`deploy/aws-infrastructure-test.yaml`, sin dominio propio): Lambda `MarketingVIP-Roulette-Api-test`, bucket `marketingvip-roulette-test-frontend-…`, CloudFront `E2TR3ZZIA7U057` (`https://d261d4hlf1b6pj.cloudfront.net`), API Gateway `lwvptk6zw2`. Rol de GitHub `mvevip-ruleta-github-deploy-test` (solo entorno `test`, solo recursos de pruebas).
+- **Base de pruebas:** `marketingvip_roulette_test` en el mismo RDS; scripts `deploy/test-env/01_copia_base_test.sql` (copia con leads anonimizados, probado en MariaDB local) y `02_usuario_test.sql` (usuario `ruleta_test` aislado). Franja "ENTORNO DE PRUEBAS" en las 3 apps (`VITE_ENV_LABEL`).
+- **Pendiente del usuario para dejarlo operativo:** ejecutar los 2 scripts SQL, poner la clave real en `DB_PASSWORD` del Lambda de pruebas y crear el entorno `test` en GitHub con la variable `AWS_ROLE_ARN`.
+
 ### B. Corrección de Algoritmo de Premios y Ángulo
 - Columna `active` asegurada en consultas SQL.
 - Selección ponderada real sin favorecer el primer premio.
