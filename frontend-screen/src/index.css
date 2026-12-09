@@ -37,3 +37,9 @@
   50% { box-shadow: 0 0 90px rgba(154, 195, 28, 1); }
 }
 .kiosk-glow { animation: kioskGlow 1.4s ease-in-out infinite; }
+
+/* Slider de volumen del video (pantallas): pista lima con perilla grande para dedos y mouse */
+.vol-range { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px; outline: none;
+  background: linear-gradient(to right, #9AC31C 0, #9AC31C var(--vol, 100%), rgba(255,255,255,.25) var(--vol, 100%), rgba(255,255,255,.25) 100%); }
+.vol-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #9AC31C; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+.vol-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid #9AC31C; box-shadow: 0 0 6px rgba(0,0,0,.6); }
