@@ -217,6 +217,12 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Despliegue:** Lambda/API y Admin sin cambios (el `api.zip` del backup es el vigente). Verificadas rutas y bundles con la decoración. Si algo estorba: `?navidad=0` en la URL (prueba) o rollback.
 - **Pendiente:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
 
+### A14. Control de volumen del video de las pantallas — IMPLEMENTADO Y PROBADO EN LOCAL (9-dic-2026), SIN DESPLEGAR
+- **Qué es:** en el video de espera (`VideoAttractOverlay.jsx`) hay un tercer botón (ícono de deslizadores) entre silencio y cerrar. Al tocarlo se abre un slider horizontal 0–100% hacia la izquierda; se cierra solo a los 5 s sin uso o al volver a tocar el botón. Ajusta el volumen de YouTube en vivo (`setVolume`).
+- **Reglas:** a 0% queda silenciado (el botón de silencio lo refleja); si estaba silenciado y se sube el volumen, se activa el audio; al reactivar con el botón de silencio vuelve al nivel guardado (si era 0, a 100%). El nivel se guarda en el navegador de esa pantalla (`localStorage`, clave `vip_video_volume_<screen_id>`); otra pantalla o navegador arranca en 100%. Sin base de datos ni API.
+- **Navidad:** se quitó el racimo de bombillos de la esquina superior derecha (en `frontend-screen`) para no tapar los controles del video.
+- **Pruebas:** Playwright local (slider, guardado, recarga, otro navegador = 100%, cierre automático, 0% silencia). El audio real de YouTube no se pudo medir sin sonido en el entorno.
+
 ### B. Corrección de Algoritmo de Premios y Ángulo
 - Columna `active` asegurada en consultas SQL.
 - Selección ponderada real sin favorecer el primer premio.

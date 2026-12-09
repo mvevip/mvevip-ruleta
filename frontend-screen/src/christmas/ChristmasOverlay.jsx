@@ -178,7 +178,7 @@ export default function ChristmasOverlay() {
         <GarlandRow length={h} height={sideH} offset={3} />
       </div>
       <CornerBulbs size={cornerSize} corner="tl" />
-      <CornerBulbs size={cornerSize} corner="tr" />
+      {/* Esquina superior derecha sin racimo: ahí van los controles del video (volumen, silencio, cerrar) */}
       {w >= 700 && <CornerBulbs size={cornerSize} corner="bl" />}
       {w >= 700 && <CornerBulbs size={cornerSize} corner="br" />}
     </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Smartphone, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
+import { Smartphone, Sparkles, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import { getScreenBrandConfig } from '../brand';
 
 function extractYouTubeId(urlOrId) {
@@ -79,6 +79,25 @@ export default function VideoAttractOverlay({
 
   const fullQrUrl = `${effectiveMobileUrl}${effectiveMobileUrl.includes('?') ? '&' : '?'}screen=${effectiveScreenId}`;
   const [isMuted, setIsMuted] = useState(false);
+
+  // Volumen: se guarda solo en este navegador/pantalla (por screen_id); otra pantalla arranca en 100%
+  const volumeKey = `vip_video_volume_${effectiveScreenId}`;
+  const [volume, setVolume] = useState(() => {
+    try {
+      const saved = parseInt(window.localStorage.getItem(volumeKey), 10);
+      return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 100;
+    } catch (_) {
+      return 100;
+    }
+  });
+  const volumeRef = useRef(volume);
+  const [showVolume, setShowVolume] = useState(false);
+  const volumeTimerRef = useRef(null);
+  const armVolumeTimer = () => {
+    clearTimeout(volumeTimerRef.current);
+    volumeTimerRef.current = setTimeout(() => setShowVolume(false), 5000);
+  };
+  useEffect(() => () => clearTimeout(volumeTimerRef.current), []);
 
   const sendIframeCommand = (func, args = []) => {
     const iframe = iframeRef.current;
@@ -181,7 +200,7 @@ export default function VideoAttractOverlay({
       sendIframeCommand('playVideo');
       if (!isMuted) {
         sendIframeCommand('unMute');
-        sendIframeCommand('setVolume', [100]);
+        sendIframeCommand('setVolume', [volumeRef.current]);
       }
     } else {
       // Cuando se oculta (pausa de 20s en la ruleta), solo se pausa y silencia (permanece cargado en memoria)
@@ -190,11 +209,27 @@ export default function VideoAttractOverlay({
     }
   }, [isVisible, isMuted]);
 
+  const changeVolume = (value) => {
+    const v = Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
+    volumeRef.current = v;
+    setVolume(v);
+    try { window.localStorage.setItem(volumeKey, String(v)); } catch (_) {}
+    sendIframeCommand('setVolume', [v]);
+    if (v === 0) {
+      sendIframeCommand('mute');
+      setIsMuted(true);
+    } else if (isMuted) {
+      sendIframeCommand('unMute');
+      setIsMuted(false);
+    }
+  };
+
   const toggleSound = (e) => {
     e.stopPropagation();
     if (isMuted) {
+      if (volumeRef.current === 0) changeVolume(100);
       sendIframeCommand('unMute');
-      sendIframeCommand('setVolume', [100]);
+      sendIframeCommand('setVolume', [volumeRef.current]);
       setIsMuted(false);
     } else {
       sendIframeCommand('mute');
@@ -204,8 +239,9 @@ export default function VideoAttractOverlay({
 
   const handleVideoClick = () => {
     sendIframeCommand('playVideo');
+    if (volumeRef.current === 0) changeVolume(100);
     sendIframeCommand('unMute');
-    sendIframeCommand('setVolume', [100]);
+    sendIframeCommand('setVolume', [volumeRef.current]);
     setIsMuted(false);
   };
 
@@ -276,6 +312,26 @@ export default function VideoAttractOverlay({
 
       {/* Controles Compactos en Esquina Superior Derecha: Solo Iconos (Audio y Cerrar) */}
       <div className="absolute top-4 right-4 flex items-center gap-2 pointer-events-auto z-20">
+        {showVolume && (
+          <div
+            className="h-9 pl-3 pr-3 rounded-full bg-zinc-950/90 border border-zinc-700 flex items-center gap-2.5 backdrop-blur-md shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={volume}
+              onChange={(e) => { changeVolume(e.target.value); armVolumeTimer(); }}
+              onInput={armVolumeTimer}
+              aria-label="Volumen del video"
+              className="vol-range w-44 cursor-pointer"
+              style={{ '--vol': `${volume}%` }}
+            />
+            <span className="w-9 text-right text-xs font-bold tabular-nums text-white">{volume}%</span>
+          </div>
+        )}
         <button
           type="button"
           onClick={toggleSound}
@@ -288,6 +344,23 @@ export default function VideoAttractOverlay({
           ) : (
             <Volume2 size={18} strokeWidth={2.5} className="text-white shrink-0" />
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowVolume((v) => !v);
+            armVolumeTimer();
+          }}
+          className={`w-9 h-9 rounded-full border flex items-center justify-center p-0 transition-all cursor-pointer backdrop-blur-md shadow-lg active:scale-95 ${
+            showVolume ? 'bg-[#9AC31C] border-[#9AC31C]' : 'bg-zinc-950/90 hover:bg-zinc-900 border-zinc-700'
+          }`}
+          title="Ajustar volumen"
+          aria-label="Ajustar volumen"
+          aria-expanded={showVolume}
+        >
+          <SlidersHorizontal size={18} strokeWidth={2.5} className={`shrink-0 ${showVolume ? 'text-zinc-950' : 'text-white'}`} />
         </button>
 
         <button
