@@ -4,6 +4,7 @@ import App from './App';
 import { AdminProvider } from './context/AdminContext';
 import { registerServiceWorker } from './lib/pwa';
 import './index.css';
+import EnvBanner from './EnvBanner';
 
 registerServiceWorker();
 
@@ -12,5 +13,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <AdminProvider>
       <App />
     </AdminProvider>
+    <EnvBanner />
   </React.StrictMode>
 );

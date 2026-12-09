@@ -7,6 +7,7 @@ import './brand-ford.css';
 import './kiosk-light.css';
 import { getScreenBrandConfig } from './brand';
 import ChristmasOverlay from './christmas/ChristmasOverlay';
+import EnvBanner from './EnvBanner';
 
 const brandConfig = getScreenBrandConfig();
 if (typeof document !== 'undefined') {
@@ -27,6 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     {isKioskButtonView ? <KioskButtonApp /> : <App />}
     <ChristmasOverlay />
+    <EnvBanner />
   </React.StrictMode>
 );
 

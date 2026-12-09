@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Marketing VIP - Ruleta: ENTORNO DE PRUEBAS (CloudFront sin dominio propio + S3 + API Gateway + Lambda). Aislado de produccion.'
+
+# Plantilla SOLO para pruebas. Todos los nombres llevan "-test" para no chocar con el stack de produccion.
+# No tiene dominio propio: se entra por la URL de CloudFront (Outputs.PublicUrl).
+# La configuracion del Lambda (variables) se gestiona por AWS CLI como en produccion; no hacer update-stack sin revisar
+# las variables del Lambda (un update las reescribe con las de esta plantilla).
+
+Parameters:
+  LambdaCodeBucket:
+    Type: String
+    Default: 'mvevip-recursos'
+  LambdaCodeKey:
+    Type: String
+    Default: 'marketingvip-roulette-test/api.zip'
+  DatabaseHost:
+    Type: String
+    Default: 'database-mvevip.c98k2yme6fe6.us-west-2.rds.amazonaws.com'
+  DatabaseName:
+    Type: String
+    Default: 'marketingvip_roulette_test'
+  DatabaseUser:
+    Type: String
+    Default: 'ruleta_test'
+  DatabasePassword:
+    Type: String
+    NoEcho: true
+    Default: 'CAMBIAR_EN_CONSOLA'
+    Description: 'Placeholder; la clave real se pone en la variable DB_PASSWORD del Lambda de pruebas'
+
+Resources:
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'marketingvip-roulette-test-frontend-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub 'MarketingVIP-Roulette-Test-OAC-${AWS::Region}'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Action: s3:GetObject
+            Effect: Allow
+            Resource: !Sub '${FrontendBucket.Arn}/*'
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${CloudFrontDistribution}'
+
+  CloudFrontRouterFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub 'MarketingVIP-Roulette-Test-Router-${AWS::Region}'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: 'Enrutador SPA del entorno de pruebas (/pantalla, /pantalla2, /formulario2, /admin, /)'
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          if (uri === '/pantalla' || uri === '/pantalla/' || uri === '/pantalla2' || uri === '/pantalla2/') {
+            request.uri = '/pantalla/index.html';
+          }
+          else if (uri === '/admin' || uri === '/admin/') {
+            request.uri = '/admin/index.html';
+          }
+          else if ((uri.startsWith('/pantalla/') || uri.startsWith('/pantalla2/')) && !uri.includes('.')) {
+            request.uri = '/pantalla/index.html';
+          }
+          else if (uri.startsWith('/admin/') && !uri.includes('.')) {
+            request.uri = '/admin/index.html';
+          }
+          else if (!uri.includes('.') && !uri.startsWith('/api') && uri !== '/health') {
+            request.uri = '/index.html';
+          }
+          return request;
+        }
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'MarketingVIP-Roulette-Test-LambdaRole-${AWS::Region}'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  ApiLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: 'MarketingVIP-Roulette-Api-test'
+      Runtime: nodejs20.x
+      Handler: src/lambda.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Timeout: 30
+      MemorySize: 512
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          NODE_ENV: production
+          DB_HOST: !Ref DatabaseHost
+          DB_PORT: '3306'
+          DB_NAME: !Ref DatabaseName
+          DB_USER: !Ref DatabaseUser
+          DB_PASSWORD: !Ref DatabasePassword
+          COMPANY_NAME: 'Marketing VIP'
+          COMPANY_SLOGAN: 'Especialistas en sueños'
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: 'MarketingVIP-Roulette-HttpApi-test'
+      ProtocolType: HTTP
+
+  HttpApiLambdaIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiLambda.Arn
+      PayloadFormatVersion: '2.0'
+
+  HttpApiDefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: '$default'
+      Target: !Sub 'integrations/${HttpApiLambdaIntegration}'
+
+  HttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: '$default'
+      AutoDeploy: true
+
+  LambdaApiGatewayPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref ApiLambda
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*'
+
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: 'Marketing VIP - Ruleta PRUEBAS (sin dominio propio)'
+        DefaultRootObject: index.html
+        Origins:
+          - Id: S3FrontendOrigin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt CloudFrontOAC.Id
+            S3OriginConfig: {}
+          - Id: ApiGatewayOrigin
+            DomainName: !Sub '${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+        DefaultCacheBehavior:
+          TargetOriginId: S3FrontendOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6'
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt CloudFrontRouterFunction.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: '/pantalla*'
+            TargetOriginId: S3FrontendOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6'
+            FunctionAssociations:
+              - EventType: viewer-request
+                FunctionARN: !GetAtt CloudFrontRouterFunction.FunctionMetadata.FunctionARN
+          - PathPattern: '/admin*'
+            TargetOriginId: S3FrontendOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: '658327ea-f89d-4fab-a63d-7e88639e58f6'
+            FunctionAssociations:
+              - EventType: viewer-request
+                FunctionARN: !GetAtt CloudFrontRouterFunction.FunctionMetadata.FunctionARN
+          - PathPattern: '/api/*'
+            TargetOriginId: ApiGatewayOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad'
+            OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac'
+          - PathPattern: '/health'
+            TargetOriginId: ApiGatewayOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: '4135ea2d-6df8-44a3-9df3-4b5a84be39ad'
+            OriginRequestPolicyId: 'b689b0a8-53d0-40ab-baf2-68738e2966ac'
+
+Outputs:
+  CloudFrontDistributionId:
+    Value: !Ref CloudFrontDistribution
+  PublicUrl:
+    Description: 'URL de pruebas (CloudFront)'
+    Value: !Sub 'https://${CloudFrontDistribution.DomainName}'
+  FrontendBucketName:
+    Value: !Ref FrontendBucket
+  HttpApiUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  ApiLambdaArn:
+    Value: !GetAtt ApiLambda.Arn
