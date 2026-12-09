@@ -6,6 +6,7 @@ import './index.css';
 import './brand-ford.css';
 import { applyMobileBrandAttribute, detectKioskView } from './brand';
 import { resolveChannelRedirect } from './channelGate';
+import ChristmasOverlay from './christmas/ChristmasOverlay';
 
 // Primero se resuelve el canal (por defecto / deshabilitado); si hay redirección no se monta la app
 resolveChannelRedirect().then((redirected) => {
@@ -14,6 +15,7 @@ resolveChannelRedirect().then((redirected) => {
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
       {detectKioskView() ? <KioskApp /> : <App />}
+      <ChristmasOverlay />
     </React.StrictMode>
   );
 });

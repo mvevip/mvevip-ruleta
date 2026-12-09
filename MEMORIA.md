@@ -1,5 +1,5 @@
 # MEMORIA DEL PROYECTO: MARKETING VIP - RULETA DE FERIA Y CAMPAÑA POR CORREO
-**Última actualización:** 22 de Octubre de 2026 (cierre de sesión)  
+**Última actualización:** 9 de Diciembre de 2026 (revisión y orden de la memoria; producción = commit `9235a03` / `main`, desplegado el 13-nov-2026)  
 **Dominio de Producción:** [https://autos.mvevip.com](https://autos.mvevip.com)  
 **Infraestructura:** AWS 100% Serverless (CloudFront `d16kuftm1n5423.cloudfront.net` + S3 + API Gateway + Lambda + RDS MySQL)
 **Repositorios:**
@@ -45,6 +45,7 @@
 ---
 
 ## 2. Historial de Implementaciones
+> Orden: A a A6 = octubre y primera semana de noviembre; A7 a A12 = despliegues y funciones de noviembre (11 al 13); B a D = correcciones de base. Las secciones 3 a 6 tienen el estado vigente y los pendientes.
 
 ### A. Soporte Multi-Stand (Stand 1: Autos | Stand 2: Ford Quito Motors)
 1. **Aislamiento Total de Disparo (Sockets):**
@@ -99,7 +100,7 @@ Stand físico con 2 pantallas: la de arriba muestra video/ruleta; la de abajo (P
 11. **Horas en Quito (26-oct-2026):** RDS (`time_zone` por defecto) y el Lambda trabajan en UTC, y la API entrega las fechas en ISO/UTC. Toda fecha que se MUESTRA debe convertirse a `America/Guayaquil` (UTC-5, sin horario de verano): el admin lo hace con `Intl.DateTimeFormat` en cada tarjeta de lead ("Registro: dd/mm/aaaa HH:mm (Quito, UTC-5)", independiente de la zona del navegador) y el ticket del kiosco con `formatQuito()` en `kioskController.js`. No usar `DATE_FORMAT` de MySQL para mostrar horas.
 12. **ID CLIENTE en los leads del canal Correo (26-oct-2026):** el admin muestra "ID CLIENTE" (columna de ID de `mve.mve_clientes`, configurable con la variable `CRM_ID_COLUMN`, por defecto `cli_codigo`, confirmada por el usuario como el ID de cliente). Se busca por el correo con el que el lead se vinculó (`leads.crm_email`) o, si no hay vínculo, por el correo ingresado; con correo duplicado en el CRM gana la fila que tiene celular. Una sola consulta de solo lectura por listado; si falla (columna distinta, sin permisos) el listado sigue funcionando sin IDs. Se puede buscar un lead por su ID en el buscador de Leads.
 
-### A4. Ferias de Riobamba y Ambato (13 a 15 nov 2026) — Fases A, B y C DESPLEGADAS
+### A4. Ferias de Riobamba y Ambato (13 a 15 nov 2026) — Fases A, B y C DESPLEGADAS; ferias CERRADAS el 15-nov
 Dos ferias iguales, cada una con 3 frentes: pantalla gigante (video + QR, el visitante juega en su celular), kiosco de 2 pantallas y correo (Brevo). Cuotas, Autos, Ford y el kiosco original NO se tocan.
 1. **Datos:** Riobamba = "Primera feria del camión y la camioneta", Quinta Macaji, Riobamba (`https://maps.app.goo.gl/85vgYb32eUSGj3CJ6`); Ambato = "Autovitrina Comercial 2026", Cámara de Comercio de Ambato (`https://maps.app.goo.gl/C3yG93gTgHzipK6MA`). Fechas viernes 13 a domingo 15 de nov de 2026; stand "Acércate al stand de Marketing VIP" (sin número); mismo WhatsApp `593987933325`; solo logo Marketing VIP. Código: `api/src/config/events.js`.
 2. **Registro de stands** (`api/src/config/stands.js`): cada stand declara `event` (grupo con 1 participación por persona), `front` (stand|kiosk|mail) y `prizePool` (valor de `prizes.stand` del que descuenta). Nuevos: `rio_stand|rio_kiosk|rio_mail` (screen_id `RIO_STAND|RIO_KIOSK|RIO_MAIL`, pool `rio`) y `amb_*` (`AMB_*`, pool `amb`). Los `screen_id` nuevos DEBEN estar en el registro: lo que no está se cuenta como Autos (Autos se define por exclusión).
@@ -146,7 +147,7 @@ Pedido del usuario: adaptar el admin a escritorio (menú lateral izquierdo + con
 7b. **Corrección móvil (11-nov-2026, tras la primera prueba del usuario en su celular):** a ≤360 px el Resumen se salía de la pantalla (columna de la cuadrícula ensanchada por su contenido) y los selectores de Pantallas desbordaban; además la barra inferior no se pintaba hasta hacer scroll. Arreglos: `.grid > * { min-width: 0 }`, `overflow-x: clip` en html/body, selectores con `max-w`, la barra inferior (`.bottom-nav`) pasa a capa propia (`translate3d`, sin `backdrop-filter`) con margen seguro iOS, la barra superior sin `backdrop-filter`, alto con `100dvh`, y viewport con `minimum-scale=1` (evita el zoom-out automático de iOS/Firefox cuando algo se ensancha). Auditoría automática a 320/360/375/393/412 px en las 12 vistas: sin desbordamiento y con la barra visible sin scroll (Chromium; WebKit/iOS real no se pudo probar en el entorno).
 8. **Para desplegar**: (a) migración 011; (b) variables VAPID en el Lambda; (c) despliegue por Actions con backup `pre-admin-nuevo`; (d) en cada dispositivo, Ajustes → Notificaciones → Activar. La migración 011 y las variables VAPID solo afectan a las notificaciones: el resto del admin funciona sin ellas.
 
-### A6. Campaña de correo GENERAL (clientes normales) — IMPLEMENTADA Y PROBADA EN LOCAL (11-nov-2026), DESPLEGADA EN PRODUCCIÓN (11-nov-2026, publicación directa en AWS)
+### A6. Campaña de correo GENERAL (clientes normales) — DESPLEGADA EN PRODUCCIÓN (11-nov-2026, publicación directa en AWS)
 Cuarto frente de correo, separado de cuotas y de las ferias de Riobamba/Ambato. Las imágenes (cabecera) las entregará marketing; mientras tanto usa las de cuotas (`mail-hero.jpg`).
 1. **Decisiones del usuario:** al ganar el cliente ve el **premio + botón de WhatsApp** para coordinar la entrega (sin cita de sábado, sin oficinas, sin feria); **catálogo propio** (copia del de Autos, se ajusta en el admin); vigencia **hasta el 31-dic-2026**.
 2. **Identificadores:** evento `general`, stand `gen_mail`, `screen_id` `GEN_MAIL`, pool de premios `gen`, clave de campaña `campana_general` (solo autoriza `ev=general`; vence 2026-12-31 23:59:59 Ecuador). Enlace: `https://autos.mvevip.com/?view=mail&ev=general&correo={{ contact.EMAIL }}&c=campana_general` (sin `ev` la clave ya resuelve `general`). Las claves de cuotas y de las ferias NO autorizan `general` y viceversa.
@@ -157,97 +158,6 @@ Cuarto frente de correo, separado de cuotas y de las ferias de Riobamba/Ambato. 
 7. **Pruebas locales:** `deploy/tools/general_mail_e2e.js` (33 comprobaciones: resolución del evento y claves atadas, catálogo propio, sin cita ni feria, WhatsApp sin cita, stock, 1 participación, independencia de cuotas y Riobamba, leads/métricas por evento, cierre manual y automático, vencimiento de la clave, push); además correo ferias 28/28, admin 26/26, push 22/22 y regresión 20/20.
 8. **Estado del despliegue (11-nov-2026):** el arreglo del admin móvil (PR #5) está en `main`, pero sus dos despliegues terminaron en `startup_failure` de GitHub Actions (runs 9 y 10: no arrancó ningún job, no se publicó nada). El siguiente despliegue llevará el arreglo móvil y la campaña general juntos.
 
-### B. Corrección de Algoritmo de Premios y Ángulo
-- Columna `active` asegurada en consultas SQL.
-- Selección ponderada real sin favorecer el primer premio.
-- Fórmula de rotación incremental `deltaAngle = (targetModAngle - currentModAngle) % 360` eliminando desvíos acumulativos.
-
-### C. Video Standby / Attract (100% Pantalla y Ciclo de 20s)
-- Iframe de YouTube cargado en memoria, detección de aspecto vía oEmbed, escalado al 100% viewport.
-- Al culminar, rebobina y se pausa en memoria, mostrando la ruleta 20 segundos antes de reiniciar sin recarga.
-- Controles discretos tipo icono y visibilidad de logo conmutable desde Admin.
-
-### D. Asignación Estricta de Asesores
-- Catálogo oficial de 28 asesores (`asesores.csv`).
-- Columna `assigned_to` en tabla `leads`.
-- Componente `StrictAdvisorSelect.jsx` buscable con validación en tiempo real.
-
----
-
-## 3. Estado Actual (22 de Octubre de 2026)
-
-**Todo lo descrito en la sección 2 está DESPLEGADO en producción** (`https://autos.mvevip.com`) y probado por el usuario con envíos reales de prueba: multi-stand Ford, canal Correo con ruleta de íconos, enlace personalizado de Brevo con consulta al CRM, CORS restringido, número de WhatsApp nuevo (`593987933325`) y retiro del PIN comodín `ADMIN`. La rama `claude/upbeat-faraday-gtjq65` coincide con producción (último código desplegado: commit `8091207`; después solo documentación).
-
-### Migraciones de base de datos (las ejecuta SIEMPRE el usuario en RDS; la IA nunca toca la BD)
-| Migración | Contenido | Estado |
-|---|---|---|
-| `002_stand_support.sql` | Multi-stand (columna `stand`, premios Ford, configs) | Aplicada |
-| `003_mail_stand.sql` | Premios del canal `mail` (copia del catálogo de Autos) | Aplicada (21-oct) |
-| `004_prize_icons.sql` | Columna `prizes.icon` + íconos sugeridos | Aplicada (22-oct) |
-| `005_leads_crm_link.sql` | `leads.crm_email`, `leads.crm_match` + índice | Aplicada (22-oct) |
-| `006_channel_settings.sql` | Tabla `channel_settings` (canales habilitados y por defecto) | Aplicada (23-oct) |
-| `007_kiosk.sql` | Tabla `kiosk_sessions`, premios y configuración de pantalla del kiosco | **PENDIENTE** (el usuario la ejecuta antes de desplegar el kiosco) |
-| `008_ferias_riobamba_ambato.sql` | Pools de premios `rio` y `amb` (copia de Autos) para las ferias | Aplicada (11-nov) |
-| `009_ferias_pantallas.sql` | Configuración de pantalla de pantalla gigante y kiosco de Riobamba y Ambato | Aplicada (11-nov) |
-| `010_event_settings.sql` | Tabla `event_settings`: datos de las ferias editables desde el Admin | Aplicada (11-nov) |
-| `011_push_subscriptions.sql` | Tabla `push_subscriptions`: dispositivos con notificaciones push del Admin | Aplicada (11-nov) |
-| `012_campana_general.sql` | Catálogo de premios `gen` (copia de Autos) para la campaña de correo general | **PENDIENTE** (el usuario la ejecuta antes de desplegar la campaña general) |
-
-### Infraestructura (datos de referencia)
-- Cuenta AWS `021891594659`, región `us-west-2`; el entorno de la IA usa credenciales inyectadas (usuario IAM `admin-cli`); AWS CLI instalada con `pip install awscli`.
-- Stack CloudFormation `MarketingVIP-Roulette-Stack` (NO se ejecuta `cloudformation deploy` en los despliegues normales: exige secretos que no están en el repo y reescribiría la config del Lambda).
-- CloudFront `E1ZMRVAW1NYIDC` (`/api/*` con política `CachingDisabled`; sin páginas de error personalizadas; **sin WAF**). API Gateway HTTP API `s2pr0nlyce`. Lambda `MarketingVIP-Roulette-Api-prod` (nodejs20.x, 512 MB, 30 s, fuera de VPC, usa el usuario maestro `admin` de RDS).
-- Buckets: frontends `marketingvip-autos-frontend-021891594659-us-west-2`; artefactos y backups `mvevip-recursos/marketingvip-roulette/`.
-- Variables del Lambda (solo nombres): `ADMIN_PIN, ALLOWED_ORIGINS, COMPANY_NAME, COMPANY_SLOGAN, DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, NODE_ENV, TURNSTILE_SECRET_KEY (vacía), WHATSAPP_NUMBER`. Para cambiar una variable: leer la config actual, modificar solo esa clave y reenviar el conjunto completo (archivo temporal con permisos 600 que se borra; nunca imprimir secretos) y verificar que las demás no cambiaron.
-- La cuenta tiene otras 11 distribuciones CloudFront; 4 (`cotiza`, `trip`, `quala`, `tarjetas`) ya usan un Web ACL propio "CreatedByCloudFront-…" con 3 reglas gestionadas de AWS (IP Reputation, Common, KnownBadInputs).
-
-### Backups y rollback (`s3://mvevip-recursos/marketingvip-roulette/backups/<nombre>/`)
-`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`.
-Rollback de código y frontend: `deploy/rollback_pre_mail.sh <nombre>` (por defecto `pre-mail`, que quita también el canal Correo; usar el backup más reciente que corresponda). **No revierte** la BD, la config CORS del API Gateway ni las variables del Lambda (cada una tiene su propio rollback anotado en la sección 2: CORS en A2.10, WhatsApp en A2.14).
-
-### Procedimiento de despliegue estándar (solo con orden explícita del usuario)
-1. Backup: copiar `api.zip` actual y sincronizar el bucket de frontends a `backups/<nombre>/` + `INFO.txt`; comparar nº de objetos y tamaño.
-2. Backend: copiar `src`, `package*.json` a una carpeta limpia, `npm ci --omit=dev`, `zip -r api.zip src node_modules package.json`; probar la carga con `timeout` (`lambda.js` levanta el servidor si el puerto está libre y cuelga la prueba sin timeout); subir a `mvevip-recursos/marketingvip-roulette/api.zip`, `aws lambda update-function-code` y `aws lambda wait function-updated`.
-3. Frontends: compilar con `VITE_WS_URL= VITE_API_URL= VITE_MOBILE_URL= VITE_SCREEN_URL= VITE_ADMIN_URL=` vacías y `VITE_BASE_PATH=/pantalla/` o `/admin/` (móvil en `/`). Sin `VITE_TURNSTILE_SITE_KEY` (hoy así está producción).
-4a. Tras cada subida, `index.html` de `/`, `/admin/` y `/pantalla/` debe tener `Cache-Control: no-cache` (el `sync` lo pisa): `aws s3 cp s3://<bucket>/<ruta>index.html s3://<bucket>/<ruta>index.html --metadata-directive REPLACE --cache-control no-cache --content-type text/html`. Sin esto los navegadores pueden seguir usando un `index.html` viejo durante horas (en el despliegue de canales un celular siguió mostrando el stand Autos). Aplicado el 23-oct-2026.
-4. Subida: `aws s3 sync dist s3://<bucket>/ --delete` primero con `--dryrun`; el móvil (raíz) con `--exclude "pantalla/*" --exclude "admin/*"` para no borrar las otras apps.
-5. `aws cloudfront create-invalidation --paths "/*"` y esperar con `aws cloudfront wait invalidation-completed`.
-6. Verificar: rutas `/`, `/?view=mail`, `/formulario2`, `/pantalla`, `/pantalla2`, `/admin/`, `/api/prizes?stand=…`; PIN `ADMIN` = 401; pruebas con navegador (Playwright + Chromium preinstalado) SIN hacer giros reales (crean leads y descuentan stock). Los giros de verificación los hace el usuario con un usuario de prueba del admin.
-7. Registrar en esta memoria y hacer commit/push.
-
-### Pruebas locales (referencia)
-MariaDB local con `deploy/init_db.sql`; esquema simulado del CRM en `deploy/tools/local_mve_schema.sql`; API con `NODE_ENV=development DB_HOST=127.0.0.1 MAIL_TOKEN_SECRET=<prueba>`; frontends con `vite preview` (puertos 5503 móvil, 5504 admin). Casos probados: flujo directo, datos inválidos, apellido NULL, correo con `+`, no encontrado, clave incorrecta/vencida, ya participó, doble participación cambiando datos, scroll en 7 tamaños de celular. Notas operativas: `sleep` largo en primer plano está bloqueado; no usar `pkill -f` con un patrón que aparezca en la propia línea de comandos (mata el shell).
-
-## 4. Decisiones del usuario (vigentes)
-- Todo desarrollo local; despliegue solo con orden explícita ("despliega"); la IA no modifica la BD (entrega scripts SQL) ni escribe en el CRM.
-- Enlace de la campaña de Brevo: `https://autos.mvevip.com/?view=mail&correo={{ contact.EMAIL }}&c=campana_cuotas` (clave fija hasta fin de 2026; mejora de seguridad pospuesta). Mismo enlace en el botón "DESCUBRIR MI PREMIO" y en la imagen "QUIERO GANAR AHORA".
-- Datos corregidos por el cliente: solo se guardan en la BD de la ruleta (no en `mve.mve_clientes`).
-- Quien ya participó ve directo su premio y su cita. Cita siempre el próximo sábado 10:00 am (hora Ecuador). Un solo número de WhatsApp para todos los canales.
-- Premios del canal Correo con catálogo y stock propios (administrables en Admin > CORREO).
-
-## 5. Hallazgos de seguridad y estado
-| Tema | Estado |
-|---|---|
-| PIN del admin | **Débil**: 7 caracteres, `VIP2026` escrito en texto plano en el JS público del admin (verificado), valor por defecto `|| 'VIP2026'` en el frontend, y comprobación similar en el modal de admin de `frontend-screen`. El límite de intentos es en memoria por contenedor (no compartido). |
-| Turnstile | **Inactivo**: `TURNSTILE_SECRET_KEY` vacía y bundle sin site key. Además `turnstileMiddleware.js` deja pasar en 4 casos (sin clave, token vacío o `BYPASS_*`, `invalid-input-response`, error de red): hay que reescribirlo para que sea efectivo. El script de Turnstile ya se carga desde `index.html`. |
-| WAF | Sin Web ACL en `autos`. Plan analizado (ver pendientes). |
-| CORS | Restringido a `https://autos.mvevip.com` (API Gateway + guard de `Origin` en el Lambda). |
-| Clave de campaña | `campana_cuotas` es previsible y viaja en cada correo. El celular nunca llega al navegador (solo enmascarado). |
-| RDS / usuario de BD | RDS accesible públicamente y Lambda con usuario maestro `admin`: pendiente de arquitectura (usuario de mínimo privilegio; VPC). |
-
-## 6. Pendientes / Próximos pasos (priorizados)
-1. **PIN del admin + Turnstile (aprobados para empezar, plan detallado, sin implementar):**
-   - *PIN:* clave aleatoria de 12 caracteres (se entrega una vez en el chat) en `ADMIN_PIN`; `POST /api/admin/login` valida en servidor y devuelve token de sesión firmado de 12 h (nueva variable `ADMIN_SESSION_SECRET`); el servidor acepta solo el token (se elimina el PIN en cabeceras); quitar `VIP2026` y el valor por defecto de `frontend-admin` y `frontend-screen/AdminModal`; login limitado a 5 intentos/10 min por IP + pausa de 1 s en fallos. Los asesores deberán iniciar sesión con la clave nueva. Backup previo y rollback.
-   - *Turnstile:* el usuario crea el widget gratis en Cloudflare (dominio `autos.mvevip.com`, modo Managed) y entrega site key y secret key. Servidor estricto (exigir token válido y hostname correcto, rechazar `BYPASS_*`; si Cloudflare no responde, permitir y registrar), variable `TURNSTILE_MODE` (`monitor` = solo registra, `enforce` = bloquea; vaciar la clave lo apaga). Frontend: widget también en la pantalla de la ruleta del flujo directo, con refresco automático (el token dura 5 min y es de un solo uso); site key incrustada al compilar. Desplegar primero en `monitor` y pasar a `enforce` tras revisar registros. Pruebas con las claves de prueba de Cloudflare. Riesgo a vigilar: navegadores internos de WhatsApp/Instagram.
-2. **WAF en CloudFront (decisión pendiente del usuario):** Web ACL propio para `autos` en us-east-1 con reglas gestionadas (IP Reputation, Known Bad Inputs, Common Rule Set con `SizeRestrictions_BODY` en Count o excepción para la subida de imágenes del slider en `/api/admin/displays/slider-images`) y límites por IP solo en `POST /api/spin`, `/api/admin/*` (+canje/leads) y `/api/mail/lookup`; todo en modo Count primero, pasar a bloqueo tras 2–3 días de datos incluida la campaña. Costo estimado ~US$11/mes + peticiones (~400 mil en 14 días). No aplicar límites generales por IP (pantallas de stand consultan cada segundo desde una IP compartida). Añadir `WebACLId` a la plantilla de CloudFormation (si no, el próximo `deploy_aws.ps1` lo desasocia). Evitar logs completos (contienen PIN y correos) o redactarlos. No cambiar infraestructura durante el envío de correos.
-3. **ChatRace:** bloque "FLUJO 0 — Premio de la ruleta" listo en `docs/chatrace_flujo0_ruleta.md` para pegar antes de FLUJO 1. Pendiente del usuario: pegarlo, actualizar la FECHA ACTUAL del prompt (dice 01-sep-2026), verificar campos/formatos de `agenda_citas_paquetes_vuelos` y que el asesor reciba premio y código; probar con premio de visado y de "Segundo destino". Opcional (a pedido): marca fija en el mensaje de WhatsApp y elegir ciudad en la página del premio.
-4. **Premios del canal Correo:** "Proceso de Visado EEUU GRATIS" tiene stock 0 y peso 1 pero se dibuja en la ruleta; ajustar o desactivar en Admin > CORREO. Revisar nombres largos (se leen pequeños) — ahora la ruleta usa íconos.
-5. **Fondo limpio de marketing** (sin ruleta ni botones) para reemplazar el degradado CSS; hoy solo se usa un recorte de la cabecera del arte (`mail-hero.jpg`).
-6. **Limitación conocida:** si un cliente corrige sus datos pero no llega a girar, la corrección no se guarda (el lead se crea al girar). Mejora posible: guardar al pulsar "Continuar" (tabla nueva, la crearía el usuario).
-7. **Informe de correcciones para el CRM:** `deploy/reports/mail_crm_corrections.sql` (requiere 005).
-8. **Integración Brevo API v3:** sin código aún (correo transaccional de confirmación con premio/código/cita, atributos de contacto para segmentar recordatorios). Faltan `BREVO_API_KEY`, templates y mapeo de `params`.
-9. **Sincronización dual de repos Git:** `origin` apunta solo a `mvevip/mvevip-ruleta`; falta push al repo personal `caloloc2/mvevip_ruleta`.
-10. **Higiene:** `deploy_aws.sh` desactualizado (us-east-1, sin admin ni Ford); `/api/health` devuelve 404 aunque el README lo menciona; README documenta el PIN y solo el stand Autos; variable `ALLOWED_ORIGINS` del Lambda aún incluye `https://mvevip.com`; variable `MAIL_TOKEN_SECRET` no configurada (el token por correo está deshabilitado, solo funciona la clave de campaña); `deploy/rollback_pre_ford.ps1` restauraría una versión sin Ford.
 
 ### A7. Despliegue directo a AWS del 11-nov-2026 (admin móvil + campaña general)
 Los runs de GitHub Actions #9–#13 fallaron/quedaron en cola (incidente de GitHub, sin runner), y el usuario autorizó publicar directo con AWS CLI replicando el workflow: API (api.zip + `update-function-code`, variables del Lambda intactas), frontends a S3 (raíz, `pantalla/`, `admin/`), `index.html`, `admin/sw.js` y `admin/manifest.json` en no-cache, invalidación `/*`. Commit publicado: `a44ab3d`. Verificado: páginas 200, `lookup` con `c=campana_general` → evento `general`, push configurado, kioscos IDLE, premios `gen_mail`. **Backup / rollback:** `s3://mvevip-recursos/marketingvip-roulette/backups/pre-general-movil/` → `deploy/rollback_pre_mail.sh pre-general-movil`. Si el run #13 llegara a ejecutarse en GitHub, solo reinstala el mismo código.
@@ -265,7 +175,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 
 **Decisiones:** el video de pantallas se queda solo con YouTube (se descartó reproducir video local en kioscos). GitHub Actions falló por incidente (#9–#13); se desplegó directo con AWS CLI (ver A7).
 
-**Pendientes:** (1) imágenes de cabecera de marketing por ciudad y campaña general (el usuario las enviará) · (2) resultados de las pruebas del usuario de mañana para posibles ajustes · (3) los pendientes de la sección 6 (PIN débil `VIP2026` también hardcodeado en `frontend-screen/AdminModal`, Turnstile, WAF, ChatRace, Brevo API).
+**Pendientes (de ese momento; vigentes en la sección 6):** (1) imágenes de cabecera de marketing por ciudad y campaña general (el usuario las enviará) · (2) resultados de las pruebas del usuario de mañana para posibles ajustes · (3) los pendientes de la sección 6 (PIN débil `VIP2026` también hardcodeado en `frontend-screen/AdminModal`, Turnstile, WAF, ChatRace, Brevo API).
 
 ### A9. QR dinámicos (enlaces cortos redirigibles con conteo) — DESPLEGADO EN PRODUCCIÓN (12-nov-2026, run #14, backup pre-qr-dinamicos) Y PROBADO POR EL USUARIO
 - **Qué es:** el QR impreso lleva un enlace fijo `https://autos.mvevip.com/api/q/<slug>`; la API responde **302 sin caché** al destino configurado en el Admin, así que cambiar el destino es inmediato y no hay que reimprimir. Se eligió `/api/q/` porque CloudFront solo enruta `/api/*` y `/health` al Lambda (otra ruta más corta exigiría tocar la distribución).
@@ -282,11 +192,11 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Admin:** Ajustes → "Correo de bienvenida": número de plantilla por frente (solo dígitos), estado activo, botón "Enviar prueba" a un correo, conteo de enviados/errores por frente y los últimos 15 envíos (correo enmascarado, motivo del error).
 - **Datos:** migración `deploy/migrations/014_correo_bienvenida_brevo.sql` (`email_templates`, `email_log`; **la ejecuta el usuario en RDS antes de desplegar**). Archivos: `api/src/services/welcomeEmail.js`, `controllers/emailController.js`, `frontend-admin/src/components/WelcomeEmailPanel.jsx`. Pruebas: `deploy/tools/welcome_email_e2e.js` (22 OK) con `deploy/tools/mock_brevo_lambda.js` (Lambda simulada, no envía correos reales).
 - **Observación de seguridad:** el API Gateway de `mvevip-brevo` no pide clave: cualquiera que conozca la URL podría pedir envíos con cualquier remitente/plantilla (riesgo de abuso). Recomendado: API key o autorizador en ese gateway.
-- **Pendiente futuro:** `params` por plantilla (nombre, feria, premio…) cuando el usuario defina qué variables usa cada plantilla.
+- **Pendiente futuro (ver sección 6):** `params` por plantilla (nombre, feria, premio…) cuando el usuario defina qué variables usa cada plantilla.
 
 **Estado A10 (12-nov-2026):** migración 014 ejecutada y variables `BREVO_SENDER_*` cargadas en el Lambda; el usuario probó "Enviar prueba" desde el Admin y el correo llegó. Los frentes sin número de plantilla siguen sin enviar. Pendiente: activar plantilla en los frentes que se quieran, `params` por plantilla y proteger el API Gateway de `mvevip-brevo` con API key.
 
-### A11. Corrección del sorteo de premios (premio repetido) — IMPLEMENTADO Y PROBADO EN LOCAL (12-nov-2026), SIN DESPLEGAR
+### A11. Corrección del sorteo de premios (premio repetido) — DESPLEGADO EN PRODUCCIÓN (12-nov-2026 19:21 UTC, backup `pre-sorteo`)
 - **Defecto (reportado en la feria de autos anterior):** al inicio funcionaba bien y luego salía siempre el mismo premio. Causa: cuando TODOS los premios alcanzaban su límite diario (`max_daily_wins`), `selectWeightedPrize` devolvía siempre el primero de la lista con stock. Con la configuración de Autos (límites 5+3+2+1 = 11 giros/día) el resto del día salía "Bono $200" (simulación: 52 de 60 giros).
 - **Arreglo (`api/src/services/rouletteLogic.js`):** si todos están en su límite diario, se sortea ponderadamente entre TODOS los que aún tienen stock (respetando sus pesos); si todos tienen peso 0, parejo; sin stock en nada, sin error. Mientras haya premios por debajo de su límite se respeta el límite. Además el conteo de "premios de hoy" ahora usa el día de Quito (inicio 05:00 UTC, `quitoDayStartUtc`) y excluye giros de usuarios demo (`is_test = 0`) en la ruleta y en el kiosco (antes `CURDATE()` en UTC: los límites se reiniciaban a las 19:00 de Quito y los giros demo gastaban los límites).
 - **Prueba:** `deploy/tools/prize_selection_sim.js` (10/10; compara la lógica anterior con la nueva).
@@ -297,3 +207,127 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Admin:** Pantallas → (kiosco: `kiosk`, `rio_kiosk`, `amb_kiosk`) → tarjeta "Tema del kiosco" con 🌙 Oscuro / ☀️ Claro. Se guarda por kiosco en `display_configs.theme` (fila `roulette` del stand); aplica a las DOS pantallas del kiosco (arriba y abajo) en segundos, sin recargar (la de arriba por la sincronización existente; la de abajo consulta cada 15 s). Por defecto oscuro. `?theme=light|dark` en la URL fuerza el tema (pruebas).
 - **Código:** `frontend-screen/src/kiosk-light.css` (capa de estilos `html[data-theme="light"]`; el reloj es "isla oscura"), `displaysController.js` (devuelve y guarda `theme`; si falta la columna la crea sola al primer guardado), `DisplaysManager.jsx`. Solo kioscos; Autos/Ford/pantalla gigante no cambian.
 - **Migración `deploy/migrations/015_tema_kiosco.sql`** (columna `theme`; la ejecuta el usuario en RDS; opcional: sin ella el API la crea sola, pero conviene ejecutarla). Sin variables nuevas.
+
+### A13. Decoración navideña de todas las pantallas — DESPLEGADA EN PRODUCCIÓN (9-dic-2026, publicación directa en AWS solo de frontend móvil y pantallas desde la rama claude/laughing-cannon-2wc8bd; backup `pre-navidad`, rollback `deploy/rollback_pre_mail.sh pre-navidad`)
+- **Pedido:** diseño navideño en todas las pantallas (stands, kioscos, cartelería, celular de los clientes): nieve que baja lento sin tapar el contenido, nieve acumulada en el borde superior de la ruleta, bombillos en las esquinas y guirnaldas en los bordes.
+- **Qué hace:** capa global `ChristmasOverlay` (`frontend-screen/src/christmas/` y copia idéntica en `frontend-mobile/src/christmas/`; se monta en cada `main.jsx`): canvas de copos pequeños y translúcidos (con borde azulado para verse también sobre fondos claros: Ford y tema claro del kiosco), guirnaldas de pino con moños y bombillos que titilan (arriba y a los lados; abajo solo en pantallas ≥700 px), racimos de bombillos grandes en las esquinas. Todo con `pointer-events: none` (nunca bloquea toques) y `z-index 45` (debajo de modales de premio). `WheelSnow` dibuja la nieve fija sobre el aro superior de la ruleta (`AlloyWheel` de pantallas/kioscos y `MailWheel` del celular de correo; no gira con la ruleta, crece suave al aparecer y brilla).
+- **Temporada automática:** activa del 1-dic al 6-ene (hora del dispositivo); `?navidad=1` la fuerza y `?navidad=0` la apaga. Después del 6-ene desaparece sola; el código puede quedarse.
+- **Rendimiento:** ≤110 copos, DPR máx. 1,5, se pausa con la pestaña oculta, respeta `prefers-reduced-motion`.
+- **No incluye:** el Admin (herramienta interna) ni el ticket impreso. Solo frontend, sin migración ni variables.
+- **Despliegue:** Lambda/API y Admin sin cambios (el `api.zip` del backup es el vigente). Verificadas rutas y bundles con la decoración. Si algo estorba: `?navidad=0` en la URL (prueba) o rollback.
+- **Pendiente:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
+
+### B. Corrección de Algoritmo de Premios y Ángulo
+- Columna `active` asegurada en consultas SQL.
+- Selección ponderada real sin favorecer el primer premio.
+- Fórmula de rotación incremental `deltaAngle = (targetModAngle - currentModAngle) % 360` eliminando desvíos acumulativos.
+
+### C. Video Standby / Attract (100% Pantalla y Ciclo de 20s)
+- Iframe de YouTube cargado en memoria, detección de aspecto vía oEmbed, escalado al 100% viewport.
+- Al culminar, rebobina y se pausa en memoria, mostrando la ruleta 20 segundos antes de reiniciar sin recarga.
+- Controles discretos tipo icono y visibilidad de logo conmutable desde Admin.
+
+### D. Asignación Estricta de Asesores
+- Catálogo oficial de 28 asesores (`asesores.csv`).
+- Columna `assigned_to` en tabla `leads`.
+- Componente `StrictAdvisorSelect.jsx` buscable con validación en tiempo real.
+
+---
+---
+
+## 3. Estado Actual (9 de Diciembre de 2026)
+
+**Producción (`https://autos.mvevip.com`) = commit `9235a03` + decoración navideña A13 (frontend móvil y pantallas, desplegado el 9-dic-2026 desde la rama de trabajo; `main` aún no la incluye). API: Lambda modificado el 13-nov-2026 20:25 UTC (A12). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
+- **Ferias de Riobamba y Ambato:** cerraron el 15-nov-2026 22:00 (los 3 frentes de cada ciudad responden "La feria ya terminó"; se puede reabrir desde Admin → Ajustes → Datos de la feria).
+- **Campaña de correo general:** vigente hasta el 31-dic-2026 (clave `campana_general`). La clave `campana_cuotas` también vence el 31-dic-2026.
+- **Ramas Git:** solo `main` y la rama de trabajo de la sesión (iguales). Los PR #1 a #10 están fusionados. Despliegue por GitHub Actions (`workflow_dispatch`, runs #14 a #16 OK) o directo con AWS CLI replicando el workflow (A7, A12).
+
+### Migraciones de base de datos (las ejecuta SIEMPRE el usuario en RDS; la IA nunca toca la BD)
+| Migración | Contenido | Estado |
+|---|---|---|
+| `002_stand_support.sql` | Multi-stand (columna `stand`, premios Ford, configs) | Aplicada |
+| `003_mail_stand.sql` | Premios del canal `mail` (copia del catálogo de Autos) | Aplicada (21-oct) |
+| `004_prize_icons.sql` | Columna `prizes.icon` + íconos sugeridos | Aplicada (22-oct) |
+| `005_leads_crm_link.sql` | `leads.crm_email`, `leads.crm_match` + índice | Aplicada (22-oct) |
+| `006_channel_settings.sql` | Tabla `channel_settings` (canales habilitados y por defecto) | Aplicada (23-oct) |
+| `007_kiosk.sql` | Tabla `kiosk_sessions`, premios y configuración de pantalla del kiosco | Aplicada (kiosco histórico en producción) |
+| `008_ferias_riobamba_ambato.sql` | Pools de premios `rio` y `amb` (copia de Autos) | Aplicada (11-nov) |
+| `009_ferias_pantallas.sql` | Configuración de pantalla gigante y kiosco de Riobamba y Ambato | Aplicada (11-nov) |
+| `010_event_settings.sql` | Tabla `event_settings`: datos de las ferias editables desde el Admin | Aplicada (11-nov) |
+| `011_push_subscriptions.sql` | Tabla `push_subscriptions`: dispositivos con notificaciones push | Aplicada (11-nov) |
+| `012_campana_general.sql` | Catálogo de premios `gen` para la campaña general | Aplicada (11-nov) |
+| `013_qr_dinamicos.sql` | Tablas `qr_links`, `qr_scans` | Aplicada (12-nov) |
+| `014_correo_bienvenida_brevo.sql` | Tablas `email_templates`, `email_log` | Aplicada (12-nov) |
+| `015_tema_kiosco.sql` | Columna `display_configs.theme` | Aplicada (13-nov) |
+
+(El estado de aplicación sale de lo registrado en esta memoria; no se verifica contra la BD.)
+
+### Infraestructura (datos de referencia)
+- Cuenta AWS `021891594659`, región `us-west-2`; el entorno de la IA usa credenciales inyectadas (usuario IAM `admin-cli`); AWS CLI instalada con `pip install awscli`.
+- Stack CloudFormation `MarketingVIP-Roulette-Stack` (NO se ejecuta `cloudformation deploy` en los despliegues normales: exige secretos que no están en el repo y reescribiría la config del Lambda).
+- CloudFront `E1ZMRVAW1NYIDC` (`/api/*` con política `CachingDisabled`; sin páginas de error personalizadas; **sin WAF**). API Gateway HTTP API `s2pr0nlyce`. Lambda `MarketingVIP-Roulette-Api-prod` (nodejs20.x, 512 MB, 30 s, fuera de VPC, usa el usuario maestro `admin` de RDS).
+- Buckets: frontends `marketingvip-autos-frontend-021891594659-us-west-2`; artefactos y backups `mvevip-recursos/marketingvip-roulette/`.
+- Variables del Lambda (solo nombres; verificado 9-dic-2026): `ADMIN_PIN, ALLOWED_ORIGINS, BREVO_SENDER_EMAIL, COMPANY_NAME, COMPANY_SLOGAN, DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER, KIOSK_KEY, KIOSK_KEY_AMB, KIOSK_KEY_RIO, NODE_ENV, TURNSTILE_SECRET_KEY (vacía), VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, WHATSAPP_NUMBER`. No están: `MAIL_TOKEN_SECRET`, `BREVO_SENDER_NAME`, `BREVO_REPLY_EMAIL`, `BREVO_API_URL`, `VAPID_SUBJECT` (opcionales o con valor por defecto). Para cambiar una variable: leer la config actual, modificar solo esa clave y reenviar el conjunto completo (archivo temporal con permisos 600 que se borra; nunca imprimir secretos) y verificar que las demás no cambiaron.
+- La cuenta tiene otras 11 distribuciones CloudFront; 4 (`cotiza`, `trip`, `quala`, `tarjetas`) ya usan un Web ACL propio "CreatedByCloudFront-…" con 3 reglas gestionadas de AWS (IP Reputation, Common, KnownBadInputs).
+
+### Backups y rollback (`s3://mvevip-recursos/marketingvip-roulette/backups/<nombre>/`)
+`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad` (el más reciente; verificado en S3 el 9-dic-2026).
+Rollback de código y frontend: `deploy/rollback_pre_mail.sh <nombre>` (por defecto `pre-mail`, que quita también el canal Correo; usar SIEMPRE el backup más reciente que corresponda, p. ej. `pre-tema-kiosco`). **No revierte** la BD, la config CORS del API Gateway ni las variables del Lambda (cada una tiene su propio rollback anotado en la sección 2: CORS en A2.10, WhatsApp en A2.14).
+
+### Procedimiento de despliegue estándar (solo con orden explícita del usuario)
+1. Backup: copiar `api.zip` actual y sincronizar el bucket de frontends a `backups/<nombre>/` + `INFO.txt`; comparar nº de objetos y tamaño.
+2. Backend: copiar `src`, `package*.json` a una carpeta limpia, `npm ci --omit=dev`, `zip -r api.zip src node_modules package.json`; probar la carga con `timeout` (`lambda.js` levanta el servidor si el puerto está libre y cuelga la prueba sin timeout); subir a `mvevip-recursos/marketingvip-roulette/api.zip`, `aws lambda update-function-code` y `aws lambda wait function-updated`.
+3. Frontends: compilar con `VITE_WS_URL= VITE_API_URL= VITE_MOBILE_URL= VITE_SCREEN_URL= VITE_ADMIN_URL=` vacías y `VITE_BASE_PATH=/pantalla/` o `/admin/` (móvil en `/`). Sin `VITE_TURNSTILE_SITE_KEY` (hoy así está producción).
+4a. Tras cada subida, `index.html` de `/`, `/admin/` y `/pantalla/` debe tener `Cache-Control: no-cache` (el `sync` lo pisa): `aws s3 cp s3://<bucket>/<ruta>index.html s3://<bucket>/<ruta>index.html --metadata-directive REPLACE --cache-control no-cache --content-type text/html`. Sin esto los navegadores pueden seguir usando un `index.html` viejo durante horas (en el despliegue de canales un celular siguió mostrando el stand Autos). Aplicado el 23-oct-2026.
+4. Subida: `aws s3 sync dist s3://<bucket>/ --delete` primero con `--dryrun`; el móvil (raíz) con `--exclude "pantalla/*" --exclude "admin/*"` para no borrar las otras apps.
+5. `aws cloudfront create-invalidation --paths "/*"` y esperar con `aws cloudfront wait invalidation-completed`.
+6. Verificar: rutas `/`, `/?view=mail`, `/formulario2`, `/pantalla`, `/pantalla2`, `/admin/`, `/api/prizes?stand=…`; PIN `ADMIN` = 401; pruebas con navegador (Playwright + Chromium preinstalado) SIN hacer giros reales (crean leads y descuentan stock). Los giros de verificación los hace el usuario con un usuario de prueba del admin.
+7. Registrar en esta memoria y hacer commit/push.
+
+### Pruebas locales (referencia)
+MariaDB local con `deploy/init_db.sql`; esquema simulado del CRM en `deploy/tools/local_mve_schema.sql`; API con `NODE_ENV=development DB_HOST=127.0.0.1 MAIL_TOKEN_SECRET=<prueba>`; frontends con `vite preview` (puertos 5503 móvil, 5504 admin). Casos probados: flujo directo, datos inválidos, apellido NULL, correo con `+`, no encontrado, clave incorrecta/vencida, ya participó, doble participación cambiando datos, scroll en 7 tamaños de celular. Notas operativas: `sleep` largo en primer plano está bloqueado; no usar `pkill -f` con un patrón que aparezca en la propia línea de comandos (mata el shell).
+
+
+## 4. Decisiones del usuario (vigentes)
+- Todo desarrollo local; despliegue solo con orden explícita ("despliega"); la IA no modifica la BD (entrega scripts SQL) ni escribe en el CRM.
+- Enlace de la campaña de cuotas de Brevo: `https://autos.mvevip.com/?view=mail&ev=cuotas&correo={{ contact.EMAIL }}&c=campana_cuotas` (el enlace antiguo sin `ev` muestra Riobamba por decisión del usuario, ver A4). Campaña general: `...&ev=general&c=campana_general`.
+- Datos corregidos por el cliente: solo se guardan en la BD de la ruleta (no en `mve.mve_clientes`).
+- Quien ya participó ve directo su premio (y su cita en cuotas). Cita de cuotas siempre el próximo sábado 10:00 am (hora Ecuador). Un solo número de WhatsApp para todos los canales (`593987933325`).
+- Premios del canal Correo con catálogo y stock propios (administrables en Admin). Un catálogo por ciudad compartido por los 3 frentes de cada feria; 1 participación por ciudad.
+- El video de las pantallas se queda solo con YouTube (se descartó video local en kioscos).
+- Se acepta publicar directo en AWS con AWS CLI (replicando el workflow) cuando GitHub Actions falla o el usuario lo ordena (A7, A12).
+- Admin: tema claro, lima `#9AC31C` y marino `#0B2A4A`; notificaciones push con nombre + ciudad/frente + premio (sin teléfono ni correo).
+
+## 5. Hallazgos de seguridad y estado
+| Tema | Estado |
+|---|---|
+| PIN del admin | **Parcial.** El admin nuevo (A5) valida el PIN contra el servidor y ya no lo trae escrito; el límite de intentos solo cuenta fallos (60/min por IP, en memoria por contenedor). **Pendiente:** `VIP2026` sigue escrito en `frontend-screen/src/components/AdminModal.jsx`, y en `api/src/config/env.js` como valor por defecto, y el PIN sigue enviándose en cabeceras (sin token de sesión). Confirmar que `ADMIN_PIN` del Lambda ya no es `VIP2026`. |
+| Turnstile | **Inactivo**: `TURNSTILE_SECRET_KEY` vacía y bundle sin site key. `turnstileMiddleware.js` deja pasar en 4 casos (sin clave, token vacío o `BYPASS_*`, `invalid-input-response`, error de red): hay que reescribirlo para que sea efectivo. |
+| WAF | Sin Web ACL en `autos` (decisión del usuario pendiente, ver pendientes). |
+| CORS | Restringido a `https://autos.mvevip.com` (API Gateway + guard de `Origin` en el Lambda). La variable `ALLOWED_ORIGINS` del Lambda aún incluye `https://mvevip.com`. |
+| Clave de campaña | `campana_cuotas` y `campana_general` son previsibles y viajan en cada correo (vencen 31-dic-2026). El celular nunca llega al navegador (solo enmascarado). |
+| API Gateway `mvevip-brevo` | **Sin clave**: cualquiera que conozca la URL puede pedir envíos con cualquier remitente/plantilla. Recomendado API key o autorizador. |
+| RDS / usuario de BD | RDS accesible públicamente y Lambda con usuario maestro `admin`: pendiente de arquitectura (usuario de mínimo privilegio; VPC). |
+
+## 6. Pendientes / Próximos pasos (9-dic-2026, priorizados)
+**Seguridad**
+1. **PIN del admin + Turnstile (aprobados, plan detallado, sin implementar):**
+   - *PIN:* clave aleatoria de 12 caracteres (se entrega una vez en el chat) en `ADMIN_PIN`; `POST /api/admin/login` valida en servidor y devuelve token de sesión firmado de 12 h (nueva variable `ADMIN_SESSION_SECRET`); el servidor acepta solo el token (se elimina el PIN en cabeceras); quitar `VIP2026` de `frontend-screen/AdminModal` y el valor por defecto de `env.js`; login limitado a 5 intentos/10 min por IP + pausa de 1 s en fallos. Backup previo y rollback.
+   - *Turnstile:* el usuario crea el widget gratis en Cloudflare (dominio `autos.mvevip.com`, modo Managed) y entrega site key y secret key. Servidor estricto (exigir token válido y hostname correcto, rechazar `BYPASS_*`; si Cloudflare no responde, permitir y registrar), variable `TURNSTILE_MODE` (`monitor` / `enforce`; vaciar la clave lo apaga). Frontend: widget también en la ruleta del flujo directo, con refresco (el token dura 5 min, un solo uso). Desplegar primero en `monitor`. Riesgo: navegadores internos de WhatsApp/Instagram.
+2. **WAF en CloudFront (decisión pendiente del usuario):** Web ACL propio para `autos` en us-east-1 con reglas gestionadas (IP Reputation, Known Bad Inputs, Common Rule Set con `SizeRestrictions_BODY` en Count o excepción para `/api/admin/displays/slider-images`) y límites por IP solo en `POST /api/spin`, `/api/admin/*` y `/api/mail/lookup`; primero en Count 2–3 días. Costo ~US$11/mes + peticiones. No aplicar límites generales por IP (las pantallas consultan cada segundo desde una IP compartida). Añadir `WebACLId` a la plantilla de CloudFormation. Evitar logs completos (contienen PIN y correos). No cambiar infraestructura durante envíos de correo.
+3. **Proteger el API Gateway de `mvevip-brevo`** con API key o autorizador.
+4. RDS público y Lambda con usuario maestro (usuario de mínimo privilegio / VPC); claves de campaña previsibles; `MAIL_TOKEN_SECRET` no configurada (token por correo deshabilitado, solo funciona la clave de campaña); quitar `https://mvevip.com` de `ALLOWED_ORIGINS`.
+
+**Funcionales / negocio**
+5. **Correo de bienvenida (A10):** activar plantilla en los frentes que se quieran y definir `params` por plantilla (nombre, feria, premio…).
+6. **Después de las ferias (cerraron el 15-nov):** revisar resultados y métricas; decidir qué hacer con los QR dinámicos (apuntarlos a otro destino) y los kioscos de Riobamba y Ambato.
+7. **Cierre de campañas el 31-dic-2026:** cuotas y general; decidir si se extienden (cierre manual/automático en Admin → Datos de la feria; `campana_*` vencen por código o con `MAIL_CAMPAIGN_KEYS`).
+8. **Imágenes de cabecera de marketing** por ciudad y para la campaña general (las envía el usuario; hoy se usa `mail-hero.jpg` de cuotas) y **fondo limpio** de marketing para reemplazar el degradado CSS.
+9. **Configuración de premios:** los límites diarios de Autos (5/3/2/1) son muy bajos para una feria; subirlos o poner 0. Premio "Proceso de Visado EEUU GRATIS" del canal Correo con stock 0 y peso 1 que aún se dibuja.
+10. **ChatRace:** bloque "FLUJO 0 — Premio de la ruleta" listo en `docs/chatrace_flujo0_ruleta.md`; el usuario debe pegarlo, actualizar la FECHA ACTUAL del prompt (dice 01-sep-2026), verificar campos de `agenda_citas_paquetes_vuelos` y probar con premio de visado y de "Segundo destino".
+11. **Limitación conocida:** si un cliente corrige sus datos pero no llega a girar, la corrección no se guarda (el lead se crea al girar). Mejora posible: guardar al pulsar "Continuar" (tabla nueva, la crearía el usuario).
+12. **Informe de correcciones para el CRM:** `deploy/reports/mail_crm_corrections.sql` (requiere 005).
+
+**Higiene / operación**
+13. Sincronizar con el repo personal `caloloc2/mvevip_ruleta` (`origin` apunta solo a `mvevip/mvevip-ruleta`).
+14. `deploy_aws.sh` desactualizado (us-east-1, sin admin ni Ford); `deploy/rollback_pre_ford.ps1` restauraría una versión sin Ford; `GET /api/health` devuelve 404 (el health real es `/health`); el despliegue con `deploy_aws.ps1` reescribiría la config del Lambda (no usar).

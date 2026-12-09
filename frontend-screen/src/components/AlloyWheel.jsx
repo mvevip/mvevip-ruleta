@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { getScreenBrandConfig } from '../brand';
+import WheelSnow from '../christmas/WheelSnow';
 
 // Función para dividir títulos de premios en 1 o 2 líneas balanceadas
 function splitTextForSlice(name = '') {
@@ -119,6 +120,9 @@ export default function AlloyWheel({ prizes = [], rotationAngle = 0, isSpinning 
           brand.isFord ? 'border-white/35' : 'border-[#9AC31C]/30'
         }`} />
       </div>
+
+      {/* Nieve acumulada en el borde superior del aro (fija, no gira) */}
+      <WheelSnow size={size} rim={radius + 16} height={30} className="absolute z-20" style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }} />
 
       {/* 2. Indicador Selector Deportivo Rojo con Efecto Clacker en Giro */}
       <div
