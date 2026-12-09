@@ -223,7 +223,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Navidad:** se quitó el racimo de bombillos de la esquina superior derecha (en `frontend-screen`) para no tapar los controles del video.
 - **Pruebas:** Playwright local (slider, guardado, recarga, otro navegador = 100%, cierre automático, 0% silencia). El audio real de YouTube no se pudo medir sin sonido en el entorno.
 
-### A15. Volumen del video controlado a distancia desde el Admin (por pantalla) — IMPLEMENTADO Y PROBADO EN LOCAL (9-dic-2026), SIN DESPLEGAR
+### A15. Volumen del video controlado a distancia desde el Admin (por pantalla) — DESPLEGADO EN PRODUCCIÓN (9-dic-2026, publicación directa en AWS: API + Admin + pantallas; backup `pre-volumen-remoto`, rollback `deploy/rollback_pre_mail.sh pre-volumen-remoto`; migración 016 ejecutada por el usuario)
 - **Qué es:** en Admin → Pantallas y videos, en la tarjeta de cada pantalla con video, "Volumen del video (esta pantalla)": slider 0–100% (se envía al soltarlo) y botón "Silenciar". La pantalla lo aplica en segundos, sin recargar. Control **por pantalla** (cada frente/ciudad/kiosco tiene el suyo), no general.
 - **Regla (opción recomendada por el usuario):** el Admin manda como base. La pantalla aplica el valor del Admin al cargar y cada vez que el Admin lo cambia (`volume_at` más nuevo); si alguien mueve el slider local (A14) rige hasta el próximo cambio del Admin. 0 = silencio; subirlo desde 0 reactiva el audio.
 - **Datos:** migración `deploy/migrations/016_volumen_video.sql` (`display_configs.volume INT DEFAULT 100`, `volume_at BIGINT`; **la ejecuta el usuario en RDS**; si no, el API crea las columnas solas al primer guardado). `GET /api/displays/config` devuelve `volume` y `volume_at`; `PUT /api/admin/displays/config` acepta `volume` (0–100, valida y rechaza otros valores; guarda aparte y no pisa otros campos).
@@ -251,7 +251,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 
 ## 3. Estado Actual (9 de Diciembre de 2026)
 
-**Producción (`https://autos.mvevip.com`) = commit `9235a03` + decoración navideña A13 (frontend móvil y pantallas, desplegado el 9-dic-2026 desde la rama de trabajo; `main` aún no la incluye). API: Lambda modificado el 13-nov-2026 20:25 UTC (A12). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
+**Producción (`https://autos.mvevip.com`) = commit `9235a03` + decoración navideña A13 (frontend móvil y pantallas, desplegado el 9-dic-2026 desde la rama de trabajo; `main` aún no la incluye). API: Lambda actualizado el 9-dic-2026 con el volumen remoto (A15); `main` aún no incluye A15 (rama `claude/laughing-cannon-2wc8bd`). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
 - **Ferias de Riobamba y Ambato:** cerraron el 15-nov-2026 22:00 (los 3 frentes de cada ciudad responden "La feria ya terminó"; se puede reabrir desde Admin → Ajustes → Datos de la feria).
 - **Campaña de correo general:** vigente hasta el 31-dic-2026 (clave `campana_general`). La clave `campana_cuotas` también vence el 31-dic-2026.
 - **Ramas Git:** solo `main` y la rama de trabajo de la sesión (iguales). Los PR #1 a #10 están fusionados. Despliegue por GitHub Actions (`workflow_dispatch`, runs #14 a #16 OK) o directo con AWS CLI replicando el workflow (A7, A12).
@@ -273,7 +273,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 | `013_qr_dinamicos.sql` | Tablas `qr_links`, `qr_scans` | Aplicada (12-nov) |
 | `014_correo_bienvenida_brevo.sql` | Tablas `email_templates`, `email_log` | Aplicada (12-nov) |
 | `015_tema_kiosco.sql` | Columna `display_configs.theme` | Aplicada (13-nov) |
-| `016_volumen_video.sql` | Columnas `display_configs.volume` y `volume_at` (volumen remoto del video) | **PENDIENTE** (la ejecuta el usuario antes de desplegar A15; opcional: sin ella el API las crea sola) |
+| `016_volumen_video.sql` | Columnas `display_configs.volume` y `volume_at` (volumen remoto del video) | Aplicada (9-dic) |
 
 (El estado de aplicación sale de lo registrado en esta memoria; no se verifica contra la BD.)
 
@@ -286,7 +286,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - La cuenta tiene otras 11 distribuciones CloudFront; 4 (`cotiza`, `trip`, `quala`, `tarjetas`) ya usan un Web ACL propio "CreatedByCloudFront-…" con 3 reglas gestionadas de AWS (IP Reputation, Common, KnownBadInputs).
 
 ### Backups y rollback (`s3://mvevip-recursos/marketingvip-roulette/backups/<nombre>/`)
-`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad`, `pre-volumen` (el más reciente; verificado en S3 el 9-dic-2026).
+`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad`, `pre-volumen`, `pre-volumen-remoto` (el más reciente; verificado en S3 el 9-dic-2026).
 Rollback de código y frontend: `deploy/rollback_pre_mail.sh <nombre>` (por defecto `pre-mail`, que quita también el canal Correo; usar SIEMPRE el backup más reciente que corresponda, p. ej. `pre-tema-kiosco`). **No revierte** la BD, la config CORS del API Gateway ni las variables del Lambda (cada una tiene su propio rollback anotado en la sección 2: CORS en A2.10, WhatsApp en A2.14).
 
 ### Procedimiento de despliegue estándar (solo con orden explícita del usuario)
