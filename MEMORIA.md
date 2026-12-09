@@ -217,7 +217,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Despliegue:** Lambda/API y Admin sin cambios (el `api.zip` del backup es el vigente). Verificadas rutas y bundles con la decoración. Si algo estorba: `?navidad=0` en la URL (prueba) o rollback.
 - **Pendiente:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
 
-### A14. Control de volumen del video de las pantallas — IMPLEMENTADO Y PROBADO EN LOCAL (9-dic-2026), SIN DESPLEGAR
+### A14. Control de volumen del video de las pantallas — DESPLEGADO EN PRODUCCIÓN (9-dic-2026, publicación directa en AWS solo del frontend de pantallas; backup `pre-volumen`, rollback `deploy/rollback_pre_mail.sh pre-volumen`)
 - **Qué es:** en el video de espera (`VideoAttractOverlay.jsx`) hay un tercer botón (ícono de deslizadores) entre silencio y cerrar. Al tocarlo se abre un slider horizontal 0–100% hacia la izquierda; se cierra solo a los 5 s sin uso o al volver a tocar el botón. Ajusta el volumen de YouTube en vivo (`setVolume`).
 - **Reglas:** a 0% queda silenciado (el botón de silencio lo refleja); si estaba silenciado y se sube el volumen, se activa el audio; al reactivar con el botón de silencio vuelve al nivel guardado (si era 0, a 100%). El nivel se guarda en el navegador de esa pantalla (`localStorage`, clave `vip_video_volume_<screen_id>`); otra pantalla o navegador arranca en 100%. Sin base de datos ni API.
 - **Navidad:** se quitó el racimo de bombillos de la esquina superior derecha (en `frontend-screen`) para no tapar los controles del video.
@@ -277,7 +277,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - La cuenta tiene otras 11 distribuciones CloudFront; 4 (`cotiza`, `trip`, `quala`, `tarjetas`) ya usan un Web ACL propio "CreatedByCloudFront-…" con 3 reglas gestionadas de AWS (IP Reputation, Common, KnownBadInputs).
 
 ### Backups y rollback (`s3://mvevip-recursos/marketingvip-roulette/backups/<nombre>/`)
-`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad` (el más reciente; verificado en S3 el 9-dic-2026).
+`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad`, `pre-volumen` (el más reciente; verificado en S3 el 9-dic-2026).
 Rollback de código y frontend: `deploy/rollback_pre_mail.sh <nombre>` (por defecto `pre-mail`, que quita también el canal Correo; usar SIEMPRE el backup más reciente que corresponda, p. ej. `pre-tema-kiosco`). **No revierte** la BD, la config CORS del API Gateway ni las variables del Lambda (cada una tiene su propio rollback anotado en la sección 2: CORS en A2.10, WhatsApp en A2.14).
 
 ### Procedimiento de despliegue estándar (solo con orden explícita del usuario)
