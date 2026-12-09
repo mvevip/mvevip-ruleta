@@ -208,13 +208,14 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - **Código:** `frontend-screen/src/kiosk-light.css` (capa de estilos `html[data-theme="light"]`; el reloj es "isla oscura"), `displaysController.js` (devuelve y guarda `theme`; si falta la columna la crea sola al primer guardado), `DisplaysManager.jsx`. Solo kioscos; Autos/Ford/pantalla gigante no cambian.
 - **Migración `deploy/migrations/015_tema_kiosco.sql`** (columna `theme`; la ejecuta el usuario en RDS; opcional: sin ella el API la crea sola, pero conviene ejecutarla). Sin variables nuevas.
 
-### A13. Decoración navideña de todas las pantallas — IMPLEMENTADA Y PROBADA EN LOCAL (9-dic-2026), SIN DESPLEGAR
+### A13. Decoración navideña de todas las pantallas — DESPLEGADA EN PRODUCCIÓN (9-dic-2026, publicación directa en AWS solo de frontend móvil y pantallas desde la rama claude/laughing-cannon-2wc8bd; backup `pre-navidad`, rollback `deploy/rollback_pre_mail.sh pre-navidad`)
 - **Pedido:** diseño navideño en todas las pantallas (stands, kioscos, cartelería, celular de los clientes): nieve que baja lento sin tapar el contenido, nieve acumulada en el borde superior de la ruleta, bombillos en las esquinas y guirnaldas en los bordes.
 - **Qué hace:** capa global `ChristmasOverlay` (`frontend-screen/src/christmas/` y copia idéntica en `frontend-mobile/src/christmas/`; se monta en cada `main.jsx`): canvas de copos pequeños y translúcidos (con borde azulado para verse también sobre fondos claros: Ford y tema claro del kiosco), guirnaldas de pino con moños y bombillos que titilan (arriba y a los lados; abajo solo en pantallas ≥700 px), racimos de bombillos grandes en las esquinas. Todo con `pointer-events: none` (nunca bloquea toques) y `z-index 45` (debajo de modales de premio). `WheelSnow` dibuja la nieve fija sobre el aro superior de la ruleta (`AlloyWheel` de pantallas/kioscos y `MailWheel` del celular de correo; no gira con la ruleta, crece suave al aparecer y brilla).
 - **Temporada automática:** activa del 1-dic al 6-ene (hora del dispositivo); `?navidad=1` la fuerza y `?navidad=0` la apaga. Después del 6-ene desaparece sola; el código puede quedarse.
 - **Rendimiento:** ≤110 copos, DPR máx. 1,5, se pausa con la pestaña oculta, respeta `prefers-reduced-motion`.
 - **No incluye:** el Admin (herramienta interna) ni el ticket impreso. Solo frontend, sin migración ni variables.
-- **Pendiente antes de usar en kioscos:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
+- **Despliegue:** Lambda/API y Admin sin cambios (el `api.zip` del backup es el vigente). Verificadas rutas y bundles con la decoración. Si algo estorba: `?navidad=0` en la URL (prueba) o rollback.
+- **Pendiente:** probar en el kiosco real (CPU del PC Ubuntu con Chromium) y confirmar con el usuario que las guirnaldas no estorban el encabezado de las pantallas gigantes.
 
 ### B. Corrección de Algoritmo de Premios y Ángulo
 - Columna `active` asegurada en consultas SQL.
@@ -236,7 +237,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 
 ## 3. Estado Actual (9 de Diciembre de 2026)
 
-**Producción (`https://autos.mvevip.com`) = rama `main`, commit `9235a03`** (último despliegue: Lambda modificado el 13-nov-2026 20:25 UTC, tema claro de kioscos, A12). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
+**Producción (`https://autos.mvevip.com`) = commit `9235a03` + decoración navideña A13 (frontend móvil y pantallas, desplegado el 9-dic-2026 desde la rama de trabajo; `main` aún no la incluye). API: Lambda modificado el 13-nov-2026 20:25 UTC (A12). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
 - **Ferias de Riobamba y Ambato:** cerraron el 15-nov-2026 22:00 (los 3 frentes de cada ciudad responden "La feria ya terminó"; se puede reabrir desde Admin → Ajustes → Datos de la feria).
 - **Campaña de correo general:** vigente hasta el 31-dic-2026 (clave `campana_general`). La clave `campana_cuotas` también vence el 31-dic-2026.
 - **Ramas Git:** solo `main` y la rama de trabajo de la sesión (iguales). Los PR #1 a #10 están fusionados. Despliegue por GitHub Actions (`workflow_dispatch`, runs #14 a #16 OK) o directo con AWS CLI replicando el workflow (A7, A12).
@@ -270,7 +271,7 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 - La cuenta tiene otras 11 distribuciones CloudFront; 4 (`cotiza`, `trip`, `quala`, `tarjetas`) ya usan un Web ACL propio "CreatedByCloudFront-…" con 3 reglas gestionadas de AWS (IP Reputation, Common, KnownBadInputs).
 
 ### Backups y rollback (`s3://mvevip-recursos/marketingvip-roulette/backups/<nombre>/`)
-`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco` (el más reciente; verificado en S3 el 9-dic-2026).
+`pre-ford`, `pre-mail`, `pre-icons`, `pre-center-button`, `pre-voucher`, `pre-cors` (incluye `apigw-cors-before.json`), `pre-crm-lookup`, `pre-wa-number`, `pre-leads-filter`, `pre-channels`, `pre-logo-ticket`, `pre-ferias-a`, `pre-ferias-b`, `pre-general-movil`, `pre-qr-dinamicos`, `pre-correo-brevo`, `pre-sorteo`, `pre-tema-kiosco`, `pre-navidad` (el más reciente; verificado en S3 el 9-dic-2026).
 Rollback de código y frontend: `deploy/rollback_pre_mail.sh <nombre>` (por defecto `pre-mail`, que quita también el canal Correo; usar SIEMPRE el backup más reciente que corresponda, p. ej. `pre-tema-kiosco`). **No revierte** la BD, la config CORS del API Gateway ni las variables del Lambda (cada una tiene su propio rollback anotado en la sección 2: CORS en A2.10, WhatsApp en A2.14).
 
 ### Procedimiento de despliegue estándar (solo con orden explícita del usuario)
