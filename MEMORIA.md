@@ -256,6 +256,15 @@ El usuario probó en dispositivos reales las ferias, el correo de cuotas, el cor
 ---
 ---
 
+### A17. PROGRAMA "ADMIN v2": login seguro con MFA, usuarios con permisos, campañas y dominio nuevo — PLAN APROBADO (9-dic-2026), EN EJECUCIÓN
+**Regla de trabajo:** todo se desarrolla en la rama de trabajo, se despliega primero a PRUEBAS (`deploy-test.yml` o AWS CLI, ver A16) y se entrega la URL de CloudFront para validar. Solo cuando el usuario dice "despliega en producción" se publica en producción (con respaldo previo). El usuario ejecuta TODOS los scripts SQL (pruebas y producción); se le entregan y se le indican.
+**Decisiones del usuario:** migrar todo a campañas conservando históricos (Riobamba, Ambato, Autos, Ford, Cuotas, General); los QR impresos son dinámicos (solo se actualiza su URL destino); los correos ya enviados no se actualizan (las campañas nuevas llevan links nuevos); permisos granulares por módulo; el superadmin entrega una clave temporal; `autos.mvevip.com` sigue activo y redirige 301 a `ruleta.mvevip.com`.
+**Supuestos confirmados:** (1) el comportamiento de respaldo se llama "Configuración base"; (2) "Usuarios" es una entrada propia del menú, solo superadmin; (3) link de campaña cerrada = "campaña finalizada", link sin parámetros = Configuración base; (4) Ford = campaña con marca Ford (`/formulario2` y `/pantalla2` quedan como alias).
+**Modelo objetivo:** 3 tipos de acceso (PANTALLA GIGANTE, KIOSKO, MAIL) y campañas creadas por parámetros (`?camp=<slug>`, mismo link siempre), cada una con sus datos de feria, correo de bienvenida, premios (copiables de otra campaña), pantallas/videos y los tipos en que aplica. Sin campañas activas rige la Configuración base (activar cualquiera o los 3 tipos). Menú: Dashboard (+Métricas), Leads (+Canjear premios, filtros por tipo/campaña/estado, asesores), Campañas, Ajustes (QR, Destinos, Notificaciones, Canales de acceso, Usuarios demo) y Usuarios (superadmin). PWA instalable, móvil primero y escritorio.
+**Fases:** 0 entorno de pruebas (HECHA, A16) · 1 autenticación (correo + clave segura + MFA TOTP Google/Microsoft Authenticator, superadmin, usuarios con permisos por módulo, auditoría; elimina el PIN `VIP2026`) · 2 modelo de campañas en base de datos + registro dinámico (alias legados) · 3 Admin nuevo (Dashboard/Leads/Campañas/Ajustes) · 4 pantallas y celular por campaña + destinos de QR · 5 cambio de dominio a ruleta.mvevip.com (CloudFront, CORS, push/PWA se reinstalan) · 6 cierre (pruebas por rol, retirar alias, documentación).
+**Cuidado de calendario:** cuotas y general siguen vigentes hasta el 31-dic-2026: la Fase 1 no toca a los participantes; el modelo de campañas y el Admin nuevo van a producción después de esa fecha o en una ventana sin envíos de correo.
+**Estado:** Fase 0 hecha. Fase 1 en desarrollo (ver A18 cuando se complete).
+
 ## 3. Estado Actual (9 de Diciembre de 2026)
 
 **Producción (`https://autos.mvevip.com`) = commit `9235a03` + decoración navideña A13 (frontend móvil y pantallas, desplegado el 9-dic-2026 desde la rama de trabajo; `main` aún no la incluye). API: Lambda actualizado el 9-dic-2026 con el volumen remoto (A15); `main` aún no incluye A15 (rama `claude/laughing-cannon-2wc8bd`). Verificado el 9-dic-2026: rutas `/`, `/?view=mail`, `/pantalla/`, `/admin/` y `/api/prizes` responden 200; el paquete de `/pantalla/` incluye el tema claro; el Lambda tiene las variables esperadas (`BREVO_SENDER_EMAIL`, `KIOSK_KEY`, `KIOSK_KEY_RIO`, `KIOSK_KEY_AMB`, `VAPID_*`, `ALLOWED_ORIGINS`, etc.). La BD no se pudo verificar desde aquí (la IA no tiene acceso). Todo lo descrito en la sección 2 está desplegado y probado por el usuario, salvo lo indicado.
@@ -332,6 +341,7 @@ MariaDB local con `deploy/init_db.sql`; esquema simulado del CRM en `deploy/tool
 | RDS / usuario de BD | RDS accesible públicamente y Lambda con usuario maestro `admin`: pendiente de arquitectura (usuario de mínimo privilegio; VPC). |
 
 ## 6. Pendientes / Próximos pasos (9-dic-2026, priorizados)
+**PRIORIDAD ACTUAL: programa Admin v2 (A17).** Fase 1 = auth/MFA/usuarios (reemplaza el PIN y resuelve el punto 1 de seguridad, salvo Turnstile); Fases 2–6 pendientes. Los demás puntos siguen vigentes.
 **Seguridad**
 1. **PIN del admin + Turnstile (aprobados, plan detallado, sin implementar):**
    - *PIN:* clave aleatoria de 12 caracteres (se entrega una vez en el chat) en `ADMIN_PIN`; `POST /api/admin/login` valida en servidor y devuelve token de sesión firmado de 12 h (nueva variable `ADMIN_SESSION_SECRET`); el servidor acepta solo el token (se elimina el PIN en cabeceras); quitar `VIP2026` de `frontend-screen/AdminModal` y el valor por defecto de `env.js`; login limitado a 5 intentos/10 min por IP + pausa de 1 s en fallos. Backup previo y rollback.
