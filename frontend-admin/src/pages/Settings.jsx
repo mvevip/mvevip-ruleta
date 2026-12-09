@@ -11,24 +11,25 @@ import TestUsersManager from '../components/TestUsersManager';
 import { API_URL } from '../context/AdminContext';
 
 const SECTIONS = [
-  { key: 'feria', label: 'Datos de la feria', icon: MapPin, sub: 'Lugar, fechas, stand, cierre y enlaces de Riobamba y Ambato, y cierre de la campaña general.' },
-  { key: 'correo', label: 'Correo de bienvenida', icon: Mail, sub: 'Plantilla de Brevo que recibe cada persona al registrarse, por frente.' },
-  { key: 'notificaciones', label: 'Notificaciones', icon: Bell, sub: 'Un aviso por cada lead nuevo, en este dispositivo.' },
-  { key: 'canales', label: 'Canales de acceso', icon: SlidersHorizontal, sub: 'Qué accesos están abiertos y a dónde va quien entra sin parámetros.' },
-  { key: 'demo', label: 'Usuarios demo', icon: FlaskConical, sub: 'Personas de prueba que juegan sin gastar stock.' },
+  { key: 'feria', module: 'event_settings', label: 'Datos de la feria', icon: MapPin, sub: 'Lugar, fechas, stand, cierre y enlaces de Riobamba y Ambato, y cierre de la campaña general.' },
+  { key: 'correo', module: 'welcome_email', label: 'Correo de bienvenida', icon: Mail, sub: 'Plantilla de Brevo que recibe cada persona al registrarse, por frente.' },
+  { key: 'notificaciones', module: 'notifications', label: 'Notificaciones', icon: Bell, sub: 'Un aviso por cada lead nuevo, en este dispositivo.' },
+  { key: 'canales', module: 'channels', label: 'Canales de acceso', icon: SlidersHorizontal, sub: 'Qué accesos están abiertos y a dónde va quien entra sin parámetros.' },
+  { key: 'demo', module: 'demo_users', label: 'Usuarios demo', icon: FlaskConical, sub: 'Personas de prueba que juegan sin gastar stock.' },
   { key: 'app', label: 'Instalar la app', icon: Download, sub: 'Ícono propio, acceso rápido y avisos en el celular.' }
 ];
 
 export default function Settings() {
-  const { route, navigate, getAdminHeaders, toast } = useAdmin();
-  const current = SECTIONS.find((s) => s.key === (route.params && route.params.seccion)) || SECTIONS[0];
+  const { route, navigate, getAdminHeaders, toast, can } = useAdmin();
+  const visible = SECTIONS.filter((s) => !s.module || can(s.module));
+  const current = visible.find((s) => s.key === (route.params && route.params.seccion)) || visible[0] || SECTIONS[SECTIONS.length - 1];
 
   return (
     <div className="space-y-5 anim-fade-in">
       <PageHeader title="Ajustes" icon={SettingsIcon} subtitle={current.sub} />
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1" role="tablist" aria-label="Secciones de ajustes">
-        {SECTIONS.map((s) => {
+        {visible.map((s) => {
           const Icon = s.icon;
           const active = s.key === current.key;
           return (

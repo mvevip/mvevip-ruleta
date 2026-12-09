@@ -6,7 +6,7 @@ import { NAV_GROUPS } from './nav';
 
 /** Menú lateral de escritorio (≥ 1024 px). */
 export default function Sidebar({ onInstallHelp }) {
-  const { route, navigate, logout } = useAdmin();
+  const { route, navigate, logout, canOpen, user } = useAdmin();
   const { installed, canPrompt, ios, promptInstall } = useInstallPrompt();
 
   return (
@@ -20,7 +20,7 @@ export default function Sidebar({ onInstallHelp }) {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Menú principal">
-        {NAV_GROUPS.map((g) => (
+        {NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canOpen(i.page)) })).filter((g) => g.items.length).map((g) => (
           <div key={g.label}>
             <div className="px-3 mb-1.5 section-label">{g.label}</div>
             <ul className="space-y-0.5">
@@ -70,7 +70,7 @@ export default function Sidebar({ onInstallHelp }) {
             </span>
           </button>
         )}
-        <button
+        {canOpen('ajustes') && <button
           type="button"
           onClick={() => navigate('ajustes', { seccion: 'notificaciones' })}
           className="w-full flex items-center gap-3 rounded-xl border border-line-strong px-3 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer"
@@ -80,10 +80,16 @@ export default function Sidebar({ onInstallHelp }) {
             <span className="block text-sm font-bold text-ink">Notificaciones</span>
             <span className="block text-[11px] text-ink-muted">Avisos de cada lead nuevo</span>
           </span>
-        </button>
+        </button>}
+        {user && (
+          <button type="button" onClick={() => navigate('cuenta')} className="w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50 transition-colors cursor-pointer text-left" title="Mi cuenta">
+            <span className="w-8 h-8 rounded-lg bg-brand text-ink flex items-center justify-center font-racing font-black text-sm shrink-0">{(user.name || '?').trim().charAt(0).toUpperCase()}</span>
+            <span className="min-w-0 leading-tight"><span className="block text-xs font-bold text-ink truncate">{user.name}</span><span className="block text-[10px] text-ink-muted truncate">{user.email}</span></span>
+          </button>
+        )}
         <div className="flex items-center justify-between px-1 pt-1">
           <span className="text-[11px] text-ink-muted font-semibold">
-            {isProduction ? 'autos.mvevip.com' : <span className="badge-amber">LOCAL</span>}
+            {isProduction ? window.location.hostname : <span className="badge-amber">LOCAL</span>}
           </span>
           <button type="button" onClick={logout} className="flex items-center gap-1.5 text-xs font-bold text-ink-muted hover:text-red-600 transition-colors cursor-pointer">
             <LogOut className="w-4 h-4" /> Salir

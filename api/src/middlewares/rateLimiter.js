@@ -38,6 +38,16 @@ const adminLimiter = rateLimit({
   }
 });
 
+// Limitador de inicio de sesión (solo cuenta los intentos fallidos; el bloqueo real por cuenta está en la base de datos)
+const authLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 30,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' }
+});
+
 // Limitador general de la API
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -58,5 +68,6 @@ module.exports = {
   spinLimiter,
   lookupLimiter,
   adminLimiter,
+  authLimiter,
   globalLimiter
 };

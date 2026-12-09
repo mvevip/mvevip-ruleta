@@ -16,17 +16,29 @@ export const API_URL = isProduction
 export const PUBLIC_ORIGIN = isProduction ? window.location.origin : 'https://autos.mvevip.com';
 
 // Páginas del Admin. `stand: true` = la página depende del evento/frente elegido arriba.
+// `module`: permiso que exige (ver api/src/config/permissions.js). `anyOf`: basta con uno. `superadmin`: solo el superadmin.
 export const PAGES = {
-  resumen: { label: 'Resumen', stand: false },
-  leads: { label: 'Leads', stand: true },
-  canje: { label: 'Canjear premios', stand: false },
-  premios: { label: 'Premios', stand: true },
-  pantallas: { label: 'Pantallas y videos', stand: true },
-  destinos: { label: 'Destinos', stand: false },
-  qr: { label: 'Códigos QR', stand: false },
-  metricas: { label: 'Métricas', stand: true },
-  ajustes: { label: 'Ajustes', stand: false }
+  resumen: { label: 'Resumen', stand: false, module: 'dashboard' },
+  leads: { label: 'Leads', stand: true, module: 'leads' },
+  canje: { label: 'Canjear premios', stand: false, module: 'redeem' },
+  premios: { label: 'Premios', stand: true, module: 'prizes' },
+  pantallas: { label: 'Pantallas y videos', stand: true, module: 'displays' },
+  destinos: { label: 'Destinos', stand: false, module: 'destinations' },
+  qr: { label: 'Códigos QR', stand: false, module: 'qr' },
+  metricas: { label: 'Métricas', stand: true, module: 'dashboard' },
+  ajustes: { label: 'Ajustes', stand: false, anyOf: ['event_settings', 'welcome_email', 'notifications', 'channels', 'demo_users'], always: true },
+  usuarios: { label: 'Usuarios', stand: false, superadmin: true },
+  cuenta: { label: 'Mi cuenta', stand: false, always: true }
 };
+
+const SESSION_KEY = 'vip_admin_session';
+function readSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (s && s.token && s.expiresAt > Date.now()) return s;
+  } catch (_) { /* sin sesión */ }
+  return null;
+}
 
 function parseHash() {
   const raw = (typeof window !== 'undefined' ? window.location.hash : '').replace(/^#\/?/, '');
@@ -39,9 +51,10 @@ const AdminContext = createContext(null);
 export const useAdmin = () => useContext(AdminContext);
 
 export function AdminProvider({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    try { return localStorage.getItem('vip_admin_auth') === 'true'; } catch (_) { return false; }
-  });
+  // Sesión del usuario (token firmado por el servidor, 8 h). Ya no se guarda ningún PIN en el navegador.
+  const [session, setSession] = useState(readSession);
+  const isAuthenticated = Boolean(session);
+  const user = session ? session.user : null;
   const [route, setRoute] = useState(parseHash);
   const [toasts, setToasts] = useState([]);
   const [leadTick, setLeadTick] = useState(0); // sube cada vez que llega un lead nuevo (push) para refrescar listados
@@ -89,50 +102,104 @@ export function AdminProvider({ children }) {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), tone === 'error' ? 5000 : 3000);
   }, []);
 
-  // ---------- API ----------
+  // ---------- Sesión y API ----------
   const getAdminHeaders = useCallback(() => {
-    let pin = '';
-    try { pin = localStorage.getItem('vip_admin_pin') || ''; } catch (_) {}
-    return { 'Content-Type': 'application/json', 'x-admin-pin': pin };
+    const cur = readSession();
+    return { 'Content-Type': 'application/json', ...(cur ? { Authorization: `Bearer ${cur.token}` } : {}) };
+  }, []);
+
+  const clearSession = useCallback(() => {
+    setSession(null);
+    try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
   }, []);
 
   const logout = useCallback(() => {
-    setIsAuthenticated(false);
-    try {
-      localStorage.removeItem('vip_admin_auth');
-      localStorage.removeItem('vip_admin_pin');
-    } catch (_) {}
+    const cur = readSession();
+    if (cur) fetch(`${API_URL}/api/admin/auth/logout`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cur.token}` } }).catch(() => {});
+    clearSession();
+  }, [clearSession]);
+
+  /** Guarda la sesión que devuelve el servidor tras un login completo, un cambio de clave o la activación del MFA. */
+  const startSession = useCallback((data) => {
+    const next = { token: data.token, expiresAt: data.expiresAt, user: data.user };
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(next)); } catch (_) {}
+    setSession(next);
   }, []);
 
-  /** fetch al API con el PIN. Si el servidor responde 401 cierra la sesión y avisa. */
+  /** Llamadas del flujo de acceso (sin sesión todavía). Devuelve { status, json }; status 0 = sin conexión. */
+  const authCall = useCallback(async (path, body, method = 'POST') => {
+    try {
+      const res = await fetch(`${API_URL}/api/admin/auth/${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: method === 'GET' ? undefined : JSON.stringify(body || {})
+      });
+      let json = {};
+      try { json = await res.json(); } catch (_) { /* sin cuerpo */ }
+      return { status: res.status, json };
+    } catch (_) {
+      return { status: 0, json: { message: 'No hay conexión con el servidor.' } };
+    }
+  }, []);
+
+  /** fetch al API con la sesión. 401 cierra la sesión; 403 avisa que falta permiso. */
   const apiFetch = useCallback(async (path, options = {}) => {
     const res = await fetch(`${API_URL}${path}`, {
       ...options,
       headers: { ...getAdminHeaders(), ...(options.headers || {}) }
     });
     if (res.status === 401) {
-      logout();
-      toast('La sesión expiró o el PIN no es válido. Ingresa de nuevo.', 'error');
+      clearSession();
+      toast('La sesión expiró. Ingresa de nuevo.', 'error');
       throw new Error('UNAUTHORIZED');
     }
+    if (res.status === 403) toast('No tienes permiso para esta acción.', 'error');
     return res;
-  }, [getAdminHeaders, logout, toast]);
+  }, [getAdminHeaders, clearSession, toast]);
 
-  /** Inicio de sesión: el PIN se valida contra el servidor (no está escrito en la aplicación). */
-  const login = useCallback(async (pinInput) => {
-    const pin = String(pinInput || '').trim().toUpperCase();
-    if (!pin) return { ok: false, message: 'Escribe tu clave de acceso.' };
-    try {
-      const res = await fetch(`${API_URL}/api/admin/events`, { headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin } });
-      if (res.status === 401) return { ok: false, message: 'La clave no es correcta.' };
-      if (!res.ok) return { ok: false, message: 'El servidor no respondió bien. Intenta de nuevo.' };
-      localStorage.setItem('vip_admin_auth', 'true');
-      localStorage.setItem('vip_admin_pin', pin);
-      setIsAuthenticated(true);
-      return { ok: true };
-    } catch (_) {
-      return { ok: false, message: 'No hay conexión con el servidor.' };
-    }
+  // Permisos del usuario actual
+  const can = useCallback((module, level = 'view') => {
+    const p = user && user.permissions ? user.permissions[module] : null;
+    return p === 'edit' || (level === 'view' && p === 'view');
+  }, [user]);
+  const isSuperadmin = Boolean(user && user.role === 'superadmin' && !user.legacy);
+  const canOpen = useCallback((page) => {
+    const def = PAGES[page];
+    if (!def) return false;
+    if (def.superadmin) return isSuperadmin;
+    if (def.module) return can(def.module);
+    if (def.anyOf) return def.anyOf.some((m) => can(m));
+    return Boolean(def.always);
+  }, [can, isSuperadmin]);
+
+  // Al abrir con una sesión guardada: validarla y refrescar permisos
+  useEffect(() => {
+    const cur = readSession();
+    if (!cur) return;
+    fetch(`${API_URL}/api/admin/auth/me`, { headers: { Authorization: `Bearer ${cur.token}` } })
+      .then(async (res) => {
+        if (res.status === 401) { clearSession(); return; }
+        const json = await res.json().catch(() => ({}));
+        if (json.success) {
+          const next = { ...cur, user: json.user };
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(next)); } catch (_) {}
+          setSession(next);
+        }
+      })
+      .catch(() => { /* sin conexión: se conserva la sesión local */ });
+  }, [clearSession]);
+
+  // Vencimiento de la sesión (8 h)
+  useEffect(() => {
+    if (!session) return undefined;
+    const ms = Math.max(1000, session.expiresAt - Date.now());
+    const id = setTimeout(() => { clearSession(); }, Math.min(ms, 2147483000));
+    return () => clearTimeout(id);
+  }, [session, clearSession]);
+
+  // Limpieza de la versión anterior (PIN guardado en el navegador)
+  useEffect(() => {
+    try { localStorage.removeItem('vip_admin_pin'); localStorage.removeItem('vip_admin_auth'); } catch (_) {}
   }, []);
 
   const refreshEvents = useCallback(async () => {
@@ -161,13 +228,13 @@ export function AdminProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    isAuthenticated, login, logout, apiFetch, getAdminHeaders,
+    isAuthenticated, user, isSuperadmin, can, canOpen, startSession, authCall, logout, apiFetch, getAdminHeaders,
     route, navigate,
     activeStand, setActiveStand, meta, group,
     toast, toasts, leadTick, bumpLeads: () => setLeadTick((n) => n + 1),
     eventsInfo, refreshEvents,
     EVENT_GROUPS, STAND_META
-  }), [isAuthenticated, login, logout, apiFetch, getAdminHeaders, route, navigate, activeStand, setActiveStand, meta, group, toast, toasts, leadTick, eventsInfo, refreshEvents]);
+  }), [isAuthenticated, user, isSuperadmin, can, canOpen, startSession, authCall, logout, apiFetch, getAdminHeaders, route, navigate, activeStand, setActiveStand, meta, group, toast, toasts, leadTick, eventsInfo, refreshEvents]);
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

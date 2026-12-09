@@ -121,14 +121,17 @@ async function getLeads(req, res) {
       };
     });
 
+    // Un usuario con permiso solo de "Resumen" recibe los totales, pero NO los datos personales de los leads
+    const perm = req.admin && req.admin.permissions ? req.admin.permissions.leads : 'edit';
+    const canSeeLeads = !req.admin || perm === 'view' || perm === 'edit';
     res.json({
       success: true,
       stand: filterByStand || 'all',
       event: filterByEvent,
-      count: enriched.length,
+      count: canSeeLeads ? enriched.length : 0,
       totals,
-      advisors: OFFICIAL_ADVISORS,
-      data: enriched
+      advisors: canSeeLeads ? OFFICIAL_ADVISORS : [],
+      data: canSeeLeads ? enriched : []
     });
   } catch (error) {
     console.error('Error al listar leads:', error);

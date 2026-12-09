@@ -9,17 +9,17 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 /** Barra de navegación inferior de móvil y tablet (< 1024 px) con el panel "Más". */
 export default function BottomNav({ onInstallHelp }) {
-  const { route, navigate, logout } = useAdmin();
+  const { route, navigate, logout, canOpen } = useAdmin();
   const [more, setMore] = useState(false);
   const { installed, canPrompt, ios, promptInstall } = useInstallPrompt();
-  const main = BOTTOM_ITEMS.map((p) => ALL_ITEMS.find((i) => i.page === p));
-  const rest = ALL_ITEMS.filter((i) => !BOTTOM_ITEMS.includes(i.page));
+  const main = BOTTOM_ITEMS.map((p) => ALL_ITEMS.find((i) => i.page === p)).filter((i) => i && canOpen(i.page));
+  const rest = ALL_ITEMS.filter((i) => !BOTTOM_ITEMS.includes(i.page) && canOpen(i.page));
   const moreActive = rest.some((i) => i.page === route.page);
 
   return (
     <>
       <nav className="bottom-nav lg:hidden z-40 bg-white border-t border-line shadow-[0_-4px_16px_rgba(15,23,42,0.06)]" aria-label="Menú principal">
-        <ul className="grid grid-cols-5 px-1 pt-1.5">
+        <ul className="grid px-1 pt-1.5" style={{ gridTemplateColumns: `repeat(${main.length + 1}, minmax(0, 1fr))` }}>
           {main.map((item) => {
             const Icon = item.icon;
             const active = route.page === item.page;

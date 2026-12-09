@@ -50,7 +50,7 @@ Detalle de cada frente, endpoints y decisiones: secciones 1 y 2 de [MEMORIA.md](
 ```bash
 docker compose up -d --build
 ```
-API `http://localhost:5500` · MySQL `5501` · Pantalla `5502` · Móvil `5503` · Admin `5504`. El PIN del admin es el de la variable `ADMIN_PIN` de tu `.env` local (ver `.env.example`; no se documenta aquí). Las pruebas e2e están en `deploy/tools/` (requieren MariaDB local con `deploy/init_db.sql` y `deploy/tools/local_mve_schema.sql`).
+API `http://localhost:5500` · MySQL `5501` · Pantalla `5502` · Móvil `5503` · Admin `5504`. El Admin entra con correo + clave + verificación en dos pasos (Google/Microsoft Authenticator). El primer superadmin se crea desde el login con la clave de arranque (`ADMIN_PIN` de tu `.env` local; no se documenta aquí) y exige `ADMIN_SESSION_SECRET` y `MFA_ENC_KEY` (ver `.env.example`). Detalle en `MEMORIA.md` (A18). Las pruebas e2e están en `deploy/tools/` (requieren MariaDB local con `deploy/init_db.sql` y `deploy/tools/local_mve_schema.sql`).
 
 ## ☁️ Despliegue
 Solo con orden explícita del responsable y **nunca** con `deploy_aws.sh`/`deploy_aws.ps1` (desactualizados y reescribirían la configuración del Lambda). Procedimiento vigente:

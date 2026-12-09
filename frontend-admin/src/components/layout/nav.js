@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Ticket, Award, Tv, Compass, BarChart3, Settings, QrCode } from 'lucide-react';
+import { LayoutDashboard, Users, Ticket, Award, Tv, Compass, BarChart3, Settings, QrCode, ShieldCheck, UserCircle } from 'lucide-react';
 
 // Menú del Admin (escritorio: barra lateral; móvil: barra inferior + "Más")
 export const NAV_GROUPS = [
@@ -25,7 +25,11 @@ export const NAV_GROUPS = [
   },
   {
     label: 'Sistema',
-    items: [{ page: 'ajustes', label: 'Ajustes', icon: Settings, hint: 'Feria, canales, notificaciones' }]
+    items: [
+      { page: 'ajustes', label: 'Ajustes', icon: Settings, hint: 'Feria, canales, notificaciones' },
+      { page: 'usuarios', label: 'Usuarios', icon: ShieldCheck, hint: 'Accesos y permisos' },
+      { page: 'cuenta', label: 'Mi cuenta', icon: UserCircle, hint: 'Clave y verificación' }
+    ]
   }
 ];
 

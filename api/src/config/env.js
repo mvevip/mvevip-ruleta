@@ -36,7 +36,13 @@ module.exports = {
     replyEmail: (process.env.BREVO_REPLY_EMAIL || '').trim()
   },
   SECURITY: {
-    adminPin: (process.env.ADMIN_PIN || 'VIP2026').trim().toUpperCase(),
+    // PIN histórico: ya NO es una credencial de acceso salvo que ADMIN_LEGACY_PIN=true (transición).
+    // También sirve como clave de arranque para crear el primer superadmin. Sin valor por defecto.
+    adminPin: (process.env.ADMIN_PIN || '').trim().toUpperCase(),
+    legacyPin: String(process.env.ADMIN_LEGACY_PIN || '').toLowerCase() === 'true',
+    // Firma de sesiones del Admin y cifrado del secreto MFA (sin ellas el login con usuarios queda deshabilitado)
+    sessionSecret: (process.env.ADMIN_SESSION_SECRET || '').trim(),
+    mfaEncKey: (process.env.MFA_ENC_KEY || '').trim(),
     turnstileSecretKey: process.env.TURNSTILE_SECRET_KEY || '',
     // Clave para firmar los enlaces del correo (?correo=...&t=...). Sin clave, la búsqueda por correo queda deshabilitada.
     // Clave del kiosco (pantalla del botón): protege iniciar el giro y confirmar la impresión. Sin clave, esas rutas quedan deshabilitadas.
