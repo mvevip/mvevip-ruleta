@@ -12,10 +12,7 @@ import { getMobileBrandConfig } from './brand';
  * Todo por polling (en producción el API es Lambda, sin WebSockets).
  */
 
-const isProduction = typeof window !== 'undefined' && (
-  window.location.hostname === 'autos.mvevip.com' ||
-  window.location.hostname.endsWith('.mvevip.com')
-);
+const isProduction = typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname); // todo host que no sea local (mvevip.com, CloudFront de pruebas, dominio nuevo)
 const API_URL = isProduction
   ? window.location.origin
   : `${window.location.protocol}//${window.location.hostname}:5500`;
