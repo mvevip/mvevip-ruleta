@@ -18,7 +18,8 @@ import {
   Image as ImageIcon,
   Video,
   Maximize2,
-  Type
+  Type,
+  Volume2
 } from 'lucide-react';
 
 export default function DisplaysManager({ apiUrl, getAdminHeaders, onNotification, stand = 'autos', standLabel = '', screenPath = '', formPath = '' }) {
@@ -602,6 +603,45 @@ export default function DisplaysManager({ apiUrl, getAdminHeaders, onNotificatio
     ? `${window.location.protocol}//${window.location.hostname}:5503`
     : '';
 
+  // Volumen del video de esta pantalla (control remoto; lo aplica la pantalla en segundos)
+  const savedVolume = Number.isFinite(Number(displayConfigs.roulette?.volume)) ? Number(displayConfigs.roulette.volume) : 100;
+  const [volumeDraft, setVolumeDraft] = useState(100);
+  const [isSavingVolume, setIsSavingVolume] = useState(false);
+  useEffect(() => { setVolumeDraft(savedVolume); }, [savedVolume, stand]);
+  const handleUpdateVolume = async (value) => {
+    const v = Math.min(100, Math.max(0, Math.round(Number(value))));
+    setVolumeDraft(v);
+    setIsSavingVolume(true);
+    try {
+      const current = displayConfigs['roulette'] || {};
+      const res = await fetch(`${apiUrl}/api/admin/displays/config`, {
+        method: 'PUT',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({
+          stand,
+          screen_key: 'roulette',
+          orientation: current.orientation || 'auto',
+          slide_duration: current.slide_duration || 8,
+          layout_ratio: current.layout_ratio || 'default',
+          volume: v
+        })
+      });
+      const json = await res.json();
+      if (json.success) {
+        setDisplayConfigs(prev => ({ ...prev, roulette: { ...prev.roulette, volume: v, volume_at: json.volume_at } }));
+        onNotification(v === 0 ? 'Video silenciado (se aplica en segundos en la pantalla)' : `Volumen del video: ${v}% (se aplica en segundos en la pantalla)`);
+      } else {
+        alert(json.error || 'Error al guardar el volumen');
+        setVolumeDraft(savedVolume);
+      }
+    } catch (err) {
+      alert('Error de red al guardar el volumen: ' + err.message);
+      setVolumeDraft(savedVolume);
+    } finally {
+      setIsSavingVolume(false);
+    }
+  };
+
   // Tema claro/oscuro del kiosco (arriba y abajo). Claro = para sol directo.
   const [isSavingTheme, setIsSavingTheme] = useState(false);
   const kioskTheme = displayConfigs.roulette?.theme === 'light' ? 'light' : 'dark';
@@ -742,6 +782,39 @@ export default function DisplaysManager({ apiUrl, getAdminHeaders, onNotificatio
               </div>
               <p className="text-xs text-ink-muted leading-tight">
                 Pega el enlace de YouTube o el ID. Se actualizará en la pantalla grande.
+              </p>
+            </div>
+
+            {/* Volumen del video a distancia (por pantalla) */}
+            <div className="bg-surface-2 border border-line rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-ink-2 font-semibold flex items-center gap-1.5">
+                  <Volume2 className="w-3.5 h-3.5 text-brand-dark" />
+                  Volumen del video (esta pantalla)
+                </span>
+                <span className="badge-lime font-mono">{volumeDraft === 0 ? 'SILENCIO' : `${volumeDraft}%`}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={volumeDraft}
+                  disabled={isSavingVolume}
+                  onChange={(e) => setVolumeDraft(Number(e.target.value))}
+                  onMouseUp={(e) => handleUpdateVolume(e.currentTarget.value)}
+                  onTouchEnd={(e) => handleUpdateVolume(e.currentTarget.value)}
+                  onKeyUp={(e) => handleUpdateVolume(e.currentTarget.value)}
+                  aria-label="Volumen del video de esta pantalla"
+                  className="flex-1 accent-[#9AC31C] cursor-pointer"
+                />
+                <button type="button" disabled={isSavingVolume} onClick={() => handleUpdateVolume(0)} className="btn-ghost btn-sm min-h-[40px] whitespace-nowrap">
+                  Silenciar
+                </button>
+              </div>
+              <p className="text-xs text-ink-muted leading-tight">
+                Cambia el volumen del video solo de esta pantalla, en pocos segundos y sin recargar. Al soltar el control se envía. Si alguien mueve el volumen en la propia pantalla, rige hasta el próximo cambio desde aquí. Si la pantalla se abrió sin tocarla, el navegador puede mantener el audio bloqueado hasta el primer toque.
               </p>
             </div>
 
